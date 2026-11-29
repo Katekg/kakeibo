@@ -4569,7 +4569,7 @@ function histBody(it, inline = false){
   ${h.length ? `<h4 class="sh4">これまでの購入（タップで直せます）</h4><ul class="hlist">${h.map(p => { const u = unitOf(p), di = dInfo(p); return `<li><button type="button" class="hl" data-act="editp" data-id="${p._id}"><span class="d">${p.date ? p.date.replace(/-/g, "/") : "日付不明"}</span><span class="pr num">${p.price ? yen(p.price) : "—"}${di.d ? `<small> ・ ${di.d}</small>` : ""}</span><span class="q">${esc([p.product, qtyLabel(p)].filter(Boolean).join(" ・ "))}</span><span class="u num">${[u ? unitTxt(u) : "", di.per].filter(Boolean).join(" ・ ")}</span></button></li>`; }).join("")}</ul>` : `<p class="note">まだ購入の記録がありません。</p>`}`;
 }
 function startUseSheet(p){
-  const it = S.items[p.itemId]; if (!it) return; const x = chainOf(it).find(s => s.p === p), pv = x && chainOf(it)[chainOf(it).indexOf(x) - 1];
+  const it = S.items[p.itemId]; if (!it) return; const cs = chainOf(it), k = cs.findIndex(s => s.p === p), x = cs[k], pv = k > 0 ? cs[k - 1] : null;
   openSheet(`<h3>${esc(it.name)}を使い始めた日</h3>
   <ul class="kv"><li><span>買った日</span><span>${p.date.replace(/-/g, "/")}</span></li>${pv ? `<li><span>前の分を使い始めた日</span><span>${pv.start.replace(/-/g, "/")}</span></li>` : ""}<li><span>使い始める予定だった日</span><span>${x ? x.start.replace(/-/g, "/") : "—"}</span></li></ul>
   <div class="field"><label for="sud">使い始めた日</label><input id="sud" type="date" value="${TODAY}" min="${p.date}" max="${TODAY}"></div>

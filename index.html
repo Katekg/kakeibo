@@ -649,6 +649,10 @@ div.down { text-align: center; font-weight: 700; color: var(--muted); font-size:
 .subtabs { position: sticky; top: 0; z-index: 8; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))); padding: 6px 16px; background: var(--surface); border-bottom: 1px solid var(--line); }
 .subtabs button { border: 0; background: none; border-radius: 999px; padding: 6px 4px; font-weight: 700; font-size: .88rem; color: var(--muted); cursor: pointer; }
 .subtabs button[aria-current="page"] { background: var(--lav); color: var(--accent); }
+#updBar { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 9998; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 14px; background: var(--accent, #3c7a5a); color: #fff; font-size: .86rem; box-shadow: 0 4px 14px rgba(0,0,0,.18); }
+#updBar span { flex: 1; font-weight: 700; }
+#updBar button { border: 0; border-radius: 10px; padding: 6px 12px; font: inherit; font-weight: 700; background: #fff; color: var(--accent, #3c7a5a); }
+#updBar .updX { background: transparent; color: #fff; padding: 6px 8px; }
 .group.soon > h3 { color: var(--alert); }
 .group.unused .irow { padding: 5px 8px 5px 10px; gap: 8px; }
 .group.soon .list { border-color: color-mix(in srgb, var(--alert) 35%, var(--line)); }
@@ -1427,9 +1431,11 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
     d.querySelector("form").addEventListener("submit", e => { e.preventDefault(); const v = d.querySelector("input").value.trim(); if (!v) return; try { localStorage.setItem("kkKey", v); } catch (x) {} location.reload(); });
     (document.body || document.documentElement).appendChild(d); };
   const keyErr = e => { const m = String(e?.message || e); if (m.includes("KEY")){ try { localStorage.removeItem("kkKey"); } catch (x) {} keyGate("鍵がちがいます。もう一度入れてください。"); } return e; };
-  const run = (fn, ...a) => (inGAS ? new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng).api(fn, KEY(), a))
+  const run0 = (fn, ...a) => (inGAS ? new Promise((ok, ng) => google.script.run.withSuccessHandler(ok).withFailureHandler(ng).api(fn, KEY(), a))
     : fetch(API_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({fn, key: KEY(), args: a})}).then(r => r.json()).then(j => { if (!j.ok) throw new Error(j.error); return j.r; }))
     .catch(e => { throw keyErr(e); });
+  const run = (fn, ...a) => { const w = fn !== "getAll" && fn !== "getStamp"; if (w) window.KAKEI_WRITING = (window.KAKEI_WRITING || 0) + 1;   // 2026-12-02：保存中は「更新する」で読み直さない
+    return run0(fn, ...a).finally(() => { if (w) window.KAKEI_WRITING--; }); };
   const snapC = c => ({docs: Object.entries(CACHE[c] || {}).map(([id, v]) => ({id, data: () => v}))});
   const snapD = (c, id) => { const v = (CACHE[c] || {})[id]; return {exists: !!v, data: () => v}; };
   const fire = cs => subs.slice().forEach(s => { if (!cs || cs.includes(s.c)) try { s.cb(s.id == null ? snapC(s.c) : snapD(s.c, s.id)); } catch (e) { console.error(e); } });
@@ -1480,6 +1486,32 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 <div class="tip" id="tip" hidden></div>
 
 <script>
+/* 2026-12-02：新しい版の確認（献立買物帳と同じ見た目と動き）。ホーム画面アプリで、開いた時・裏から戻った時に、公開ページの画面のプログラムが今のと違えば、
+   上に「新しい版があります［更新する］」を出す。押すと新しい版をiPhoneの控え（sw.js）に入れてから読み直す（「2回開く」はいらない）。
+   入力中の画面（下から出る画面・入力欄）や保存中は読み直さない（入力が消えないように）。鍵など、この端末に保存した物はそのまま */
+const MAIN_SRC = document.currentScript ? document.currentScript.text : "";
+let updLast = 0;
+async function checkUpdate(){
+  if (!/github\.io$/.test(location.hostname) || !MAIN_SRC || Date.now() - updLast < 60000 || document.getElementById("updBar")) return; updLast = Date.now();
+  try {
+    const base = location.href.split("#")[0].split("?")[0], res = await fetch(base + "?v=" + Date.now(), {cache: "no-store"}), html = await res.clone().text();
+    const srcs = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m => m[1]).sort((a, b) => b.length - a.length);
+    if (!res.ok || !srcs[0] || srcs[0].length < 1000 || srcs[0] === MAIN_SRC) return;
+    const bar = document.createElement("div"); bar.id = "updBar";
+    bar.innerHTML = `<span>新しい版があります</span><button type="button">更新する</button><button type="button" class="updX" aria-label="閉じる">×</button>`;
+    bar.querySelector("button").onclick = async () => {
+      const w = document.getElementById("sheetWrap"), ae = document.activeElement;
+      if ((w && !w.hidden) || (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName))){ (typeof toast === "function" ? toast : alert)("入力中の画面を閉じてから、もう一度押してください"); return; }
+      if (window.KAKEI_WRITING > 0 || (typeof SH !== "undefined" && (SH.busy || SH.sending))){ (typeof toast === "function" ? toast : alert)("保存中です。少し待ってから押してください"); return; }
+      try { const c = await caches.open("kakeibo-v3"); await c.put(new Request(location.origin + location.pathname), res); } catch (e) {}
+      location.replace(base);
+    };
+    bar.querySelector(".updX").onclick = () => bar.remove();
+    document.body.appendChild(bar);
+  } catch (e) {}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+setTimeout(checkUpdate, 3000);
 /* 2026-10-19：食費（食材）は画面から外した（米などの記録はデータに残る） */
 const KINDS = {consumable: "消耗品"};
 const S = {items: {}, purchases: {}, settings: {budgets: {consumable: 10000, food: 30000}, high: .10, low: .02}, ready: 0,

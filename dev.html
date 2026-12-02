@@ -1490,7 +1490,7 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
    上に「新しい版があります［更新する］」を出す。押すと新しい版をiPhoneの控え（sw.js）に入れてから読み直す（「2回開く」はいらない）。
    入力中の画面（下から出る画面・入力欄）や保存中は読み直さない（入力が消えないように）。鍵など、この端末に保存した物はそのまま */
 const MAIN_SRC = document.currentScript ? document.currentScript.text : "";
-let updLast = 0;
+let updLast = 0; /* test2 */
 async function checkUpdate(){
   if (!/github\.io$/.test(location.hostname) || !MAIN_SRC || Date.now() - updLast < 60000 || document.getElementById("updBar")) return; updLast = Date.now();
   try {

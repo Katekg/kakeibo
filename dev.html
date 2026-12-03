@@ -1655,6 +1655,7 @@ function notices(){
   return out;
 }
 function render(){
+  const isqF = document.activeElement && document.activeElement.id === "isq";   // 2026-12-04：さがす欄に打っている途中で画面が作り直されても、続けて打てるように
   syncBadge();
   // お知らせ（iCloud同期・未分類など）は「！」1つにまとめる。年月の見出しがある画面は「今月」の横、ない画面は左上
   $("sysAlert").hidden = true;
@@ -1674,6 +1675,7 @@ function render(){
   placeTabs(); if (UI.tab === "top" && !UI.nav.length && 1) fitTop(); if (UI.tab === "life" && !UI.nav.length){ fitLife(); lifeScrollBack(); }
   if (typeof sqSoon === "function") sqSoon();
   if (UI.tab === "cons" && !UI.nav.length) applyIsq();
+  if (isqF){ const q = $("isq"); if (q){ q.focus(); try { q.setSelectionRange(q.value.length, q.value.length); } catch (e) {} } }
 }
 
 /* 2026-11-21：消耗品は👩🏼・🧑🏻それぞれに予算（settings/main.budgets.consMiho・consKazu）。合計が消耗品の予算 */

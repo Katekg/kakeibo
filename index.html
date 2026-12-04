@@ -1202,6 +1202,8 @@ html.pgbud .monthnav.mn2.stk { background: #eaf3fb !important; } html.pgact .mon
 .totbar { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; } span.tb { cursor: default; }
 .bar.act { grid-template-columns: minmax(0, 1fr) 118px; min-height: 46px; padding-top: 4px; padding-bottom: 4px; } .bar.act .n, .bar:has(.bb) .n { white-space: normal; line-height: 1.3; overflow: visible; } .bar .bb { display: block; font-size: .68rem; color: var(--muted); font-weight: 400; }
 .bar input.over { color: var(--alert); }
+/* 2026-12-04：支出の欄で予算と違う額にしたところが分かるように。多い＝赤、少ない＝緑（太字＋うすい色の背景） */
+.bar input.over, .bar input.under { font-weight: 800; } .bar input.over { background: var(--alert-fill, #fdecec) !important; } .bar input.under { color: #1f8f47; background: #e8f6ec !important; }
 
 /* 2026-11-11：トップの枠の付け方 */
 .fg.f4 .cs.named { display: grid; grid-template-rows: auto 1fr auto; padding: 0 0 2px !important; overflow: hidden; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--gc, var(--muted)) 45%, var(--line)) !important; }
@@ -4234,7 +4236,7 @@ const GDESC = {living: "毎月だいたい同じ額で、その月に使い切�
 function catActSheet(g){
   const ym = curYm(), used = isAct(ym) ? (usedOf(ym) || {}) : {}, cs = zanCatsOf(g), yen0 = v => v == null || v === "" ? "" : num0(v).toLocaleString("ja-JP"), has = v => v !== undefined && v !== null && v !== "";
   /* 2026-11-23：右に「貯蓄増減」（予算−支出）。積み立てる目標（例：子ども）は、支出のはじめの値をその月に使う予定の額（ふだんは0）にし、積立の分を黄、それより多く残った分を緑で出す */
-  const rows = cs.map(n => { const b = zanBud(ym, n), sd = isSaveGoal(n) ? num0(spendDef(ym, n)) : null, pl = sd == null || b == null ? 0 : Math.max(0, num0(b) - sd), dv = sd == null ? b : sd; return `<div class="bar act3 act4" data-p="${pl}"><button type="button" class="n cnb" data-act="catchart" data-g="${g}" data-n="${esc(n)}" aria-label="${esc(n)}の月別のグラフ">${esc(n)}</button><button type="button" class="bbud num" data-act="budall" data-n="${esc(n)}" aria-label="${esc(n)}の予算（一覧を開く）">${b == null ? "－" : num0(b).toLocaleString("ja-JP")}</button><input class="yenin3 cin num" data-n="${esc(n)}" data-b="${b ?? ""}" inputmode="numeric" value="${yen0(has(used[n]) ? used[n] : dv)}" placeholder="0" aria-label="${esc(n)}の支出"><span class="cdv num"></span></div>`; }).join("");
+  const rows = cs.map(n => { const b = zanBud(ym, n), sd = isSaveGoal(n) ? num0(spendDef(ym, n)) : null, pl = sd == null || b == null ? 0 : Math.max(0, num0(b) - sd), dv = sd == null ? b : sd; return `<div class="bar act3 act4" data-p="${pl}"><button type="button" class="n cnb" data-act="catchart" data-g="${g}" data-n="${esc(n)}" aria-label="${esc(n)}の月別のグラフ">${esc(n)}</button><button type="button" class="bbud num" data-act="budall" data-n="${esc(n)}" aria-label="${esc(n)}の予算（一覧を開く）">${b == null ? "－" : num0(b).toLocaleString("ja-JP")}</button><input class="yenin3 cin num" data-n="${esc(n)}" data-b="${b ?? ""}" data-d="${dv ?? ""}" inputmode="numeric" value="${yen0(has(used[n]) ? used[n] : dv)}" placeholder="0" aria-label="${esc(n)}の支出"><span class="cdv num"></span></div>`; }).join("");
   openSheet(`<h3>${GN[g]}（${ymLabel(ym)}・${isAct(ym) ? "実績" : "予算"}）</h3>${GDESC[g] ? `<p class="gdesc">${GDESC[g]}</p>` : ""}
   <form data-form="catact" data-ym="${ym}" data-g="${g}" style="display:grid;gap:8px">
     <button type="button" class="btn ghost gchart" data-act="catchart" data-g="${g}" data-n="">📊 ${GN[g]}の合計の月別グラフ</button>
@@ -4246,7 +4248,7 @@ function catActSheet(g){
 function calcCatAct(){ const f = document.querySelector('form[data-form="catact"]'); if (!f) return; let t = 0, b = 0;
   const fm = v => Math.abs(v).toLocaleString("ja-JP"), dvH = (d, pl) => pl > 0 ? (d >= pl ? `<span class="cy">+${fm(pl)}</span>${d - pl > 0 ? `<span class="cg">+${fm(d - pl)}</span>` : ""}` : `<span class="cr">${d < 0 ? "−" : "+"}${fm(d)}</span>`) : d > 0 ? `<span class="cg">+${fm(d)}</span>` : d < 0 ? `<span class="cr">−${fm(d)}</span>` : `<span class="cz">0</span>`;
   let pt = 0;
-  f.querySelectorAll("input[data-n]").forEach(i => { const v = num0(numOrNull(i.value)), bb = num0(numOrNull(i.dataset.b)), row = i.closest(".bar"), pl = num0(row?.dataset.p); t += v; b += bb; pt += pl; i.classList.toggle("over", i.dataset.b !== "" && v > bb); const c = row?.querySelector(".cdv"); if (c) c.innerHTML = i.dataset.b === "" ? "" : dvH(bb - v, pl); });
+  f.querySelectorAll("input[data-n]").forEach(i => { const v = num0(numOrNull(i.value)), bb = num0(numOrNull(i.dataset.b)), row = i.closest(".bar"), pl = num0(row?.dataset.p); t += v; b += bb; pt += pl; { const chg = v !== num0(numOrNull(i.dataset.d)); i.classList.toggle("over", i.dataset.b !== "" && chg && v > bb); i.classList.toggle("under", i.dataset.b !== "" && chg && v < bb); } /* 2026-12-04：はじめの値（予算・予定の額）から変えた欄だけ、予算より多い＝赤、少ない＝緑 */ const c = row?.querySelector(".cdv"); if (c) c.innerHTML = i.dataset.b === "" ? "" : dvH(bb - v, pl); });
   $("ca-t").textContent = t.toLocaleString("ja-JP"); $("ca-b").textContent = b.toLocaleString("ja-JP"); const cd = $("ca-d"); if (cd) cd.innerHTML = dvH(b - t, pt); }
 /* 収入（🧑🏻・👩🏼）：予算は見るだけ。はじめの値は予算の額 */
 function incActSheet(){

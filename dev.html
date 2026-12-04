@@ -2728,8 +2728,8 @@ function monthAgg(ym){
   // 2026-11-11：予算（予算配分）のある月は、入れていないカテゴリの支出は予算の額、収入は収入の予算（月のはじめは予算のまま）
   // 2026-11-12：「予算」の月（実績にしていない月）は、支出も収入も予算の額（予算を変えるとそのまま変わる）
   const m = S.monthin?.[ym] || {}, bud = !!planOf(ym).alloc && m.mode !== "act", z = bud ? {} : (m.zan || {}), u = bud ? null : (m.used || null), p = planOf(ym), incA = recvInc(prevYmOf(ym)), hasA = incA !== undefined && incA !== null && incA !== "", ib = p.alloc ? incBudSum(ym) : null;
-  const r = {inc: num0(hasA ? incA : ib), incDef: !hasA && ib != null, incOwn: recvInc(ym), spend: 0, unk: 0, unkN: 0, inv: num0(m.invest), adv: num0(m.adv), g: {}, mv: {}, keys: {}, n: {}, amari: num0(m.amari ?? u?.["🧰余り貯金"])};
-  const ug = {}, add = (n, v) => { const g = zanGrp(n); if (g && !String(n).includes("余り貯金")) ug[g] = num0(ug[g]) + num0(v); }, has = v => v !== undefined && v !== null && v !== "";
+  const r = {inc: num0(hasA ? incA : ib), incDef: !hasA && ib != null, incOwn: recvInc(ym), spend: 0, unk: 0, unkN: 0, inv: num0(m.invest), adv: num0(m.adv), g: {}, mv: {}, keys: {}, n: {}, amari: num0(m.amari ?? u?.["🧰余り貯金"]), kozEv: 0};
+  const ug = {}, add = (n, v) => { const g = zanGrp(n); if (g && !String(n).includes("余り貯金")) ug[g] = num0(ug[g]) + num0(v); if (g === "event" && String(n).includes("こづかい")) r.kozEv += num0(v); }   /* 2026-12-04：kozEv＝イベントの組のこづかい（👬こづかい）。ライフ表ではこづかいの行に入れる */, has = v => v !== undefined && v !== null && v !== "";
   if (p.alloc){ const cats = zanCats(); cats.forEach(n => add(n, has(u?.[n]) ? u[n] : spendDef(ym, n))); if (u) Object.entries(u).forEach(([n, v]) => { if (!cats.includes(n)) add(n, v); }); }
   else if (u) Object.entries(u).forEach(([n, v]) => add(n, v));
   MAIN4.forEach(k => { r.g[k] = (p.alloc || u) ? num0(ug[k]) : num0(m[k]); r.spend += r.g[k]; });
@@ -3545,7 +3545,7 @@ function lifeModel(ov){
 
   if (L.nisa || L.nisa0) rows.push({id: "nisa", label: "NISA積立", sign: -1, f: ym => nisaIn[yms.indexOf(ym)] || 0});
   // 月ごとの値
-  { const actMap = {inc: ym => A(ym).inc - num0(A(ym).ret), living: ym => A(ym).g.living, "lvg-irregular": ym => A(ym).g.irregular, "lvg-event": ym => A(ym).g.event, "lvg-koz": ym => num0(A(ym).g.miho) + num0(A(ym).g.kazu), nisa: ym => A(ym).inv};
+  { const actMap = {inc: ym => A(ym).inc - num0(A(ym).ret), living: ym => A(ym).g.living, "lvg-irregular": ym => A(ym).g.irregular, "lvg-event": ym => A(ym).g.event - num0(A(ym).kozEv), "lvg-koz": ym => num0(A(ym).g.miho) + num0(A(ym).g.kazu) + num0(A(ym).kozEv), nisa: ym => A(ym).inv};
     const wrap = r => { if (r.kids?.length){ r.kids.forEach(wrap); return; } const f0 = r.f; r.f = ym => isTop(ym) ? 0 : f0(ym); };
     rows.forEach(r => { wrap(r); const af = actMap[r.id]; if (!af) return; if (r.kids?.length) r.kids.push({id: r.id + "-act", label: "実績（トップ）", fixed: true, f: ym => isTop(ym) ? num0(af(ym)) : 0}); else { const f1 = r.f; r.f = ym => isTop(ym) ? num0(af(ym)) : f1(ym); } }); }
   const infl = ym => L.infl ? Math.pow(1 + L.infl / 100, Number(ym.slice(0, 4)) - y0) : 1, noInfl = new Set(["tax", "taxw", "nisa", "inc", "once-in", "aid", "nisaout"]);

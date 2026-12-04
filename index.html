@@ -1223,7 +1223,9 @@ html.pgbud .monthnav.mn2.stk { background: #eaf3fb !important; } html.pgact .mon
 .totwrap .rl { writing-mode: horizontal-tb; font-size: .75rem; }
 .totbar.t5 { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
 .totbar.t5 .tb b { font-size: 1rem; }
-.bar.act3 { grid-template-columns: minmax(0, 1fr) 76px 104px; gap: 6px; } .bar.act3.act4 { grid-template-columns: minmax(0, 1fr) 62px 84px 66px; gap: 5px; } .bar.act4 .cdv { display: grid; justify-items: end; font-size: .8rem; line-height: 1.2; font-weight: 600; } .cy { color: #e0a000; } .cg { color: #34c759; } .cr { color: #ff3b30; } .cz { color: #c7c7cc; } .bar.act3 .n { white-space: normal; line-height: 1.3; }
+.bar.act3 { grid-template-columns: minmax(0, 1fr) 76px 104px; gap: 6px; } .bar.act3.act4 { grid-template-columns: minmax(0, 1fr) 60px 80px 72px; gap: 4px; } .bar.act3.act4.ft b.cdv { font-size: .8rem; } .bar.act4 .cdv { display: grid; justify-items: end; font-size: .8rem; line-height: 1.2; font-weight: 600; } .cy { color: #e0a000; } .cg { color: #34c759; } .cr { color: #ff3b30; } .cz { color: #c7c7cc; } .bar.act3 .n { white-space: normal; line-height: 1.3; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }   /* 2026-12-04：横にして戻した時に、iPhoneが文字を大きくしたままにしないように */
+.bar:not(:has(> i)) { height: auto; min-height: 26px; overflow: visible; }   /* 2026-12-04：表の行は高さを固定しない（黄＋緑の2段が見切れないように） */
 .bar.act3.hd, .bar.act3.ft { font-size: .72rem; color: var(--muted); font-weight: 700; } .bar.act3 .hb { text-align: right; } .bar.act3.ft b { text-align: right; font-size: .9rem; color: var(--ink); }
 .bbud { border: 0; background: color-mix(in srgb, var(--zc, var(--accent)) 10%, var(--surface)); border-radius: 8px; height: 32px; font: inherit; font-size: .85rem; text-align: right; padding: 0 8px; color: var(--muted); cursor: pointer; }
 .actask { position: fixed; inset: 0; z-index: 9999; background: rgba(30, 28, 40, .35); display: grid; place-items: center; padding: 24px; }
@@ -5689,7 +5691,7 @@ const wigEnd = () => { clearTimeout(WIG.t); const li = WIG.li, on = WIG.on; WIG.
   if (!Object.keys(upd).length){ render(); return; } S.items[id] = {...it, ...upd}; save(() => db.doc("items/" + id).update({...upd, sh: false}), "並べ替えました").then(() => render()); };
 document.addEventListener("pointerup", wigEnd); document.addEventListener("pointercancel", wigEnd);
 /* 2026-11-21：開いた直後に画面の高さが変わったら（iPhoneのホーム画面アプリ）、トップとライフの高さを合わせ直す */
-{ const refit = (rot) => { if (UI.nav.length) return; if (UI.tab === "top"){ if (rot === true && $("sheetWrap").hidden && !document.activeElement?.matches?.("input,textarea,select")) setSY(0); fitTop(); } if (UI.tab === "life") fitLife(); };   /* 2026-11-24：上にそろえるのは向きを変えた時だけ（文字を入れる時のキーボードで入力欄が隠れないように） */   /* 2026-11-23：トップは画面ごと上にそろえる（横向きから戻した時に、上の年月が隠れたままにならないように） */
+{ const refit = (rot) => { try { fitSheet(); } catch (e) {} if (UI.nav.length) return; if (UI.tab === "top"){ if (rot === true && $("sheetWrap").hidden && !document.activeElement?.matches?.("input,textarea,select")) setSY(0); fitTop(); } if (UI.tab === "life") fitLife(); };   /* 2026-11-24：上にそろえるのは向きを変えた時だけ（文字を入れる時のキーボードで入力欄が隠れないように） */   /* 2026-11-23：トップは画面ごと上にそろえる（横向きから戻した時に、上の年月が隠れたままにならないように） */
   const later = () => { refit(true); [150, 400, 800].forEach(t => setTimeout(() => refit(true), t)); };   /* iPhoneは向きを変えた後、少しして大きさが決まるので何回か合わせ直す */
   try { visualViewport.addEventListener("resize", () => refit()); } catch (e) {} addEventListener("resize", () => refit()); addEventListener("pageshow", () => refit()); addEventListener("orientationchange", later); try { screen.orientation?.addEventListener("change", later); } catch (e) {}
   [300, 900, 2000].forEach(ms => setTimeout(refit, ms)); }

@@ -2894,6 +2894,10 @@ function adjOf0(ym){ const ck = "a" + ym; const p = planOf(ym), r = {d: 0, plus:
     const keep = num0(p.alloc.living) * keepM(ym), pb = bucketBal(prevYmOf(ym)), pre = num0(pb.common) + num0(pb.emergency) + num0(p.alloc.living) - num0(monthAgg(ym).g.living) + p.savMoves.reduce((t, x) => t + (["common", "emergency"].includes(x.to) ? num0(x.amount) : 0) - (["common", "emergency"].includes(x.from) ? num0(x.amount) : 0), 0);   // その月の貯蓄の間の移動も入れる
     // 2026-11-22：行き先ごとに「月○円まで」か「目標額まで」（NISAは「残りぜんぶ」も）
     const gb = goalBase(ym), amt = k => { const c = ruleCap("plus", k); return c.m === "amt" ? Math.max(0, num0(c.v)) : null; }, st = {
+      /* 2026-12-04：特別費・イベントの貯蓄が、この月の終わりにマイナスになるなら、その分を先に入れて0に戻す（👩🏼・🧑🏻の貯蓄は戻さない） */
+      neg: () => { const ag = monthAgg(ym).g, a1 = amt("neg"); let cap = a1 != null ? a1 : Infinity; r.neg = 0;
+        ["irregular", "event"].forEach(k => { if (rest <= 0 || cap <= 0) return; const end = num0(pb[k]) + num0(p.alloc[k]) - num0(ag[k]) + p.savMoves.reduce((t, x) => t + (x.to === k ? num0(x.amount) : 0) - (x.from === k ? num0(x.amount) : 0), 0);
+          const x = Math.max(0, Math.min(rest, cap, Math.round(-end))); if (x){ r.add[k] = num0(r.add[k]) + x; r.neg += x; rest -= x; cap -= x; } }); },
       living: () => { const a1 = amt("living"), g1 = Math.max(0, Math.min(rest, a1 != null ? a1 : Math.round(keep - pre))); if (g1){ r.add.living = num0(r.add.living) + g1; rest -= g1; } },
       goal: g => { if (rest <= 0 || !g || !g.start || ym < g.start) return; const a1 = amt("g:" + g.id);
         const tg = goalTgt(g, ym), need = a1 != null ? a1 : tg > 0 ? Math.round(tg - (gb.bal[g.id] + gb.m[g.id] - goalSpent(ym, g))) : 0;
@@ -2914,18 +2918,18 @@ function adjOf0(ym){ const ck = "a" + ym; const p = planOf(ym), r = {d: 0, plus:
       return draw(k, Math.max(0, gb2.bal[g.id] + gb2.m[g.id] - goalSpent(ym, g)), x => { r.gadd[g.id] = num0(r.gadd[g.id]) - x; r.add[gk] = num0(r.add[gk]) - x; }); } });
   return GCACHE[ck] = r; }
 /* 2026-11-20：分配の順番（並べ替えられる）。settings/plan.rulePlus / ruleMinus */
-const RULE_P = {living: ["生活費の貯蓄", "生活費の予算6か月分になるまで"], goals: ["特別費・イベントの目標", "目標額のあるものに、一覧の上から"], pocket: ["👩🏼・🧑🏻の貯蓄", "1人 月5万まで、同じ額ずつ"], invest: ["NISA積立", "残りぜんぶ"]};
+const RULE_P = {neg: ["マイナスの貯蓄を0に戻す", "特別費・イベント（2人の貯蓄。👩🏼・🧑🏻の貯蓄は戻さない）"], living: ["生活費の貯蓄", "生活費の予算6か月分になるまで"], goals: ["特別費・イベントの目標", "目標額のあるものに、一覧の上から"], pocket: ["👩🏼・🧑🏻の貯蓄", "1人 月5万まで、同じ額ずつ"], invest: ["NISA積立", "残りぜんぶ"]};
 const RULE_M = {kozShared: ["👬こづかいを減らす", "その月の支出の予算を減らす（予算の額まで）"], kozEach: ["👩🏼・🧑🏻こづかいを減らす", "その月の支出の予算を、同じ額ずつ減らす"]};
 const ruleOrd = (v, def) => { const a = Array.isArray(v) ? v.filter(k => def.includes(k)) : []; return [...a, ...def.filter(k => !a.includes(k))]; };
 // 2026-11-21：目標額（上限）のある特別費・イベントの目標は、1つずつ順番を決められる（"g:目標のID"）
-const plusKeys = () => ["living", ...goalsOn().map(g => "g:" + g.id), "pocket", "invest"];   // 2026-11-22：目標額のない貯蓄も全部出す
+const plusKeys = () => ["neg", "living", ...goalsOn().map(g => "g:" + g.id), "pocket", "invest"];   // 2026-12-04：neg（マイナスの共通の貯蓄を0に戻す）   // 2026-11-22：目標額のない貯蓄も全部出す
 const rulePlus = () => { const def = plusKeys(); let v = Array.isArray(S.plan?.rulePlus) ? S.plan.rulePlus.slice() : []; const gi = v.indexOf("goals");
   if (gi >= 0) v.splice(gi, 1, ...def.filter(k => k.startsWith("g:") && !v.includes(k))); v = v.filter(k => def.includes(k));
-  def.filter(k => !v.includes(k)).forEach(k => { const at = k.startsWith("g:") && v.includes("pocket") ? v.indexOf("pocket") : v.length; v.splice(at, 0, k); }); return v; },
+  def.filter(k => !v.includes(k)).forEach(k => { const at = k === "neg" ? 0 : k.startsWith("g:") && v.includes("pocket") ? v.indexOf("pocket") : v.length; v.splice(at, 0, k); }); return v; },
   ruleMinus = () => ruleOrd(S.plan?.ruleMinus, [...Object.keys(RULE_M), ...goalsOn().map(g => "d:g:" + g.id), "d:pocket", "d:invest"]);   // 2026-11-22：足りない時も、貯蓄を全部出す（取り崩す順）
 /* 2026-11-22：行き先ごとの上限。settings/plan.ruleCap["plus:キー"|"minus:キー"] = {m:"amt", v:円} か {m:"goal"}（目標額まで）か {m:"rest"}（NISA：残りぜんぶ）か {m:"all"}（足りない時：残高ぜんぶ） */
 const ruleCap = (l, k) => { const c = (window.CAPP || {})[l + ":" + k] || S.plan?.ruleCap?.[l + ":" + k]; if (c && c.m) return c; if (l === "minus") return {m: "amt", v: 0};
-  if (k === "living") return {m: "goal"}; if (k === "pocket") return {m: "amt", v: 50000}; if (k === "invest") return {m: "rest"};
+  if (k === "living" || k === "neg") return {m: "goal"}; if (k === "pocket") return {m: "amt", v: 50000}; if (k === "invest") return {m: "rest"};
   const g = k.startsWith("g:") ? goalsAll().find(x => x.id === k.slice(2)) : null; return g && goalTgt(g) > 0 ? {m: "goal"} : {m: "amt", v: 0}; };
 const ruleLab = k => { if (k === "d:pocket") return ["👩🏼・🧑🏻の貯蓄から", "同じ額ずつ"]; if (k === "d:invest") return ["NISA積立を減らす", "今月の積立から"]; if (k.startsWith("d:")) return (([n]) => [n + "から", "貯蓄を取り崩す"])(ruleLab(k.slice(2)));
   if (!k.startsWith("g:")) return RULE_P[k] || [k, ""]; const g = goalsAll().find(x => x.id === k.slice(2)); if (!g) return [k, ""];
@@ -4019,7 +4023,7 @@ const ruleMv = (l, i, n) => `<span class="rmv"><button type="button" class="sbtn
 function goalBehind(ym, grp, actual){ const gb = goalBase(ym); const need = goalsOn().filter(g => goalGrp(g) === grp && g.start && ym >= g.start).reduce((t, g) => t + Math.max(0, num0(gb.bal[g.id]) + num0(gb.m[g.id]) - goalSpendDef(ym, g)), 0); return need > 0 && actual < need - 500; }
 /* 2026-11-22：行き先ごとの上限の入力（月○円まで）と、もう1つの選び方（目標額まで／残りぜんぶ／残高ぜんぶ）。どちらか1つが必ず選ばれている */
 function capCtl(l, k){ const c = ruleCap(l, k), g = k.replace(/^d:/, "").startsWith("g:") ? goalsAll().find(x => x.id === k.replace(/^d:/, "").slice(2)) : null;
-  const alt = l === "plus" ? (k === "invest" ? ["rest", "残りぜんぶ"] : k === "living" || (g && goalTgt(g) > 0) ? ["goal", "目標額まで"] : null) : ["all", k === "d:invest" ? "積立ぜんぶ" : "残高ぜんぶ"];
+  const alt = l === "plus" ? (k === "invest" ? ["rest", "残りぜんぶ"] : k === "neg" ? ["goal", "0になるまで"] : k === "living" || (g && goalTgt(g) > 0) ? ["goal", "目標額まで"] : null) : ["all", k === "d:invest" ? "積立ぜんぶ" : "残高ぜんぶ"];
   return `<span class="capc"><label class="capa${c.m === "amt" ? " on" : ""}">月<input class="capin" inputmode="decimal" data-l="${l}" data-k="${esc(k)}" value="${c.m === "amt" ? String(Math.round(num0(c.v) / 1000) / 10) : ""}" placeholder="0">万まで</label>${alt ? `<button type="button" class="capb${c.m === alt[0] ? " on" : ""}" data-act="capmode" data-l="${l}" data-k="${esc(k)}" data-m="${alt[0]}">${alt[1]}</button>` : ""}</span>`; }
 /* 2026-11-23：切り替えはすぐ画面に出して（CAPP）、保存は裏で順番に。入力欄の変更とボタンが続けて来ても、最後の操作が残る */
 let CAPQ = Promise.resolve(); const CAPP = window.CAPP = {}, CAPT = {};
@@ -4041,7 +4045,7 @@ function allocRuleSheet(){ const ym = curYm(), p = planOf(ym), a = monthAgg(ym),
     ${rows.map(([n, b, e]) => `<div class="bar ar3"><span class="n">${esc(n)}</span>${cell(b, e)}</div>`).join("")}</section>` : `<p class="note">この月は予算がありません。</p>`}
   <section class="card spri"><h2>余った収入の行き先（上から順に）</h2>
     <p class="note">${a.incDef ? `${pm}月に入った収入を入れると、余りの行き先が決まります（今は予算の額で計算）。` : j.d >= 0 ? `${pm}月に入った収入が予算より <b class="plusn">${kY(j.d)}万</b> 多いので、上から順に入れます。` : `${pm}月に入った収入が予算より <b class="neg">${kY(-j.d)}万</b> 少ない月です（下の「足りないとき」）。`}</p>
-    <div class="rlist">${(() => { const L = rulePlus(), NO = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫", val = k => k.startsWith("g:") ? Math.max(0, num0(j.gadd?.[k.slice(2)])) : ({living: num0(j.add.living), pocket: num0(j.add.miho) + num0(j.add.kazu), invest: num0(j.add.invest)})[k] || 0;
+    <div class="rlist">${(() => { const L = rulePlus(), NO = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫", val = k => k.startsWith("g:") ? Math.max(0, num0(j.gadd?.[k.slice(2)])) : ({neg: num0(j.neg), living: num0(j.add.living), pocket: num0(j.add.miho) + num0(j.add.kazu), invest: num0(j.add.invest)})[k] || 0;
       return L.map((k, i) => { const [t, sub] = ruleLab(k), g = k.startsWith("g:") ? goalsAll().find(x => x.id === k.slice(2)) : null;
         return `<div class="srow rulerow" data-l="plus" data-rk="${esc(k)}"><span class="sno">${NO[i] || i + 1}</span><span class="sn"><b>${esc(t)}</b><small>${k === "living" ? `今 ${kY(liv)}万 ／ 目標 ${kY(keep)}万` : g ? `${goalGrp(g) === "irregular" ? "特別費" : "イベント"}・今 ${kY(num0(ge[g.id]))}万${goalTgt(g, ym) > 0 ? ` ／ 目標 ${kY(goalTgt(g, ym))}万${g.auto && !(num0(g.target) > 0) ? "（次の1年に払う額）" : ""}` : " ／ 目標額なし"}` : k === "pocket" ? "1人あたり・同じ額ずつ" : k === "invest" ? "証券" : sub}</small>${capCtl("plus", k)}</span><span class="sv">${plus(val(k))}</span><span class="rdrag" aria-label="押したまま動かして並べ替え">☰</span></div>`; }).join(""); })()}</div>
     <p class="note">右の ☰ を押したまま上下に動かすと、順番を変えられます。それぞれ「月○円まで」か「目標額まで」のどちらかで止まり、どこにも入らなかった余りは生活費の貯蓄に残ります。<button type="button" class="linkbtn" data-act="goals" data-id="irregular">目標を見る・変える</button></p>

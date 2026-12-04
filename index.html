@@ -2803,6 +2803,9 @@ const goalCats = g => isPool(g) ? g.cats : [g.name], goalSpent = (ym, g) => goal
 const goalsAll = () => { const st = Array.isArray(S.plan?.goals) ? S.plan.goals : GOAL0, au = [...autoInfo().goals, ...POOL_GOALS];
   return [...st.filter(g => !g.auto || au.some(a => a.id === g.id)).map(g => (a => a ? {...a, ...(g.auto ? {} : {monthly: g.monthly}), off: !!g.off, start: g.auto ? g.start || AUTO_START : a.start} : g)(au.find(a => a.id === g.id))), ...au.filter(a => !st.some(g => g.id === a.id))]; };   // 2026-11-21：税保険等は、保存してある目標を自動の積立に置きかえる
 const goalsOn = () => goalsAll().filter(g => !g.off && g.name);
+/* 2026-12-04：目標額。自動の積立（税保険等・車・子ども）は、ライフプランの「次の1年に払う額」（1年に払うものがなければ次の支払いの額）を目標額にする */
+const goalTgt = (g, ym) => { if (!g) return 0; if (num0(g.target) > 0) return num0(g.target); if (!g.auto) return 0; const y = ym || TODAY.slice(0, 7), to = ymAdd(y, 11), ls = (autoInfo().lumps[g.auto] || []).filter(x => !x.run && x.ym >= y);
+  const yr = ls.filter(x => x.ym <= to).reduce((t, x) => t + num0(x.amt), 0); return Math.round(yr > 0 ? yr : num0(ls[0]?.amt)); };
 const goalOf = n => goalsOn().find(g => g.name === n && !isPool(g)) || null;   // 2026-11-25：2人合算の積立（消耗品）はカテゴリではないので除く
 let GCACHE = {};
 function goalBase(ym){ const k = "b" + ym; if (GCACHE[k]) return GCACHE[k]; const r = {bal: {}, m: {}}, gs = goalsOn();
@@ -2885,7 +2888,7 @@ function adjOf(ym){ const ck = "a" + ym; if (GCACHE[ck]) return GCACHE[ck]; cons
     const gb = goalBase(ym), amt = k => { const c = ruleCap("plus", k); return c.m === "amt" ? Math.max(0, num0(c.v)) : null; }, st = {
       living: () => { const a1 = amt("living"), g1 = Math.max(0, Math.min(rest, a1 != null ? a1 : Math.round(keep - pre))); if (g1){ r.add.living = num0(r.add.living) + g1; rest -= g1; } },
       goal: g => { if (rest <= 0 || !g || !g.start || ym < g.start) return; const a1 = amt("g:" + g.id);
-        const need = a1 != null ? a1 : num0(g.target) > 0 ? Math.round(num0(g.target) - (gb.bal[g.id] + gb.m[g.id] - goalSpent(ym, g))) : 0;
+        const tg = goalTgt(g, ym), need = a1 != null ? a1 : tg > 0 ? Math.round(tg - (gb.bal[g.id] + gb.m[g.id] - goalSpent(ym, g))) : 0;
         const x = Math.max(0, Math.min(rest, need)); if (x){ const k = goalGrp(g); r.gadd[g.id] = x; r.add[k] = num0(r.add[k]) + x; rest -= x; } },
       pocket: () => { const each = Math.min(amt("pocket") ?? 50000, Math.floor(rest / 2)); if (each > 0){ r.add.miho = num0(r.add.miho) + each; r.add.kazu = num0(r.add.kazu) + each; rest -= each * 2; } },
       invest: () => { const a1 = amt("invest"), x = a1 != null ? Math.min(rest, a1) : rest; if (x > 0){ r.add.invest = num0(r.add.invest) + x; rest -= x; } } };
@@ -2915,9 +2918,10 @@ const rulePlus = () => { const def = plusKeys(); let v = Array.isArray(S.plan?.r
 /* 2026-11-22：行き先ごとの上限。settings/plan.ruleCap["plus:キー"|"minus:キー"] = {m:"amt", v:円} か {m:"goal"}（目標額まで）か {m:"rest"}（NISA：残りぜんぶ）か {m:"all"}（足りない時：残高ぜんぶ） */
 const ruleCap = (l, k) => { const c = (window.CAPP || {})[l + ":" + k] || S.plan?.ruleCap?.[l + ":" + k]; if (c && c.m) return c; if (l === "minus") return {m: "amt", v: 0};
   if (k === "living") return {m: "goal"}; if (k === "pocket") return {m: "amt", v: 50000}; if (k === "invest") return {m: "rest"};
-  const g = k.startsWith("g:") ? goalsAll().find(x => x.id === k.slice(2)) : null; return g && num0(g.target) > 0 ? {m: "goal"} : {m: "amt", v: 0}; };
+  const g = k.startsWith("g:") ? goalsAll().find(x => x.id === k.slice(2)) : null; return g && goalTgt(g) > 0 ? {m: "goal"} : {m: "amt", v: 0}; };
 const ruleLab = k => { if (k === "d:pocket") return ["👩🏼・🧑🏻の貯蓄から", "同じ額ずつ"]; if (k === "d:invest") return ["NISA積立を減らす", "今月の積立から"]; if (k.startsWith("d:")) return (([n]) => [n + "から", "貯蓄を取り崩す"])(ruleLab(k.slice(2)));
   if (!k.startsWith("g:")) return RULE_P[k] || [k, ""]; const g = goalsAll().find(x => x.id === k.slice(2)); if (!g) return [k, ""];
+  const tg = goalTgt(g), gn = goalGrp(g) === "irregular" ? "特別費" : "イベント"; if (!(tg > 0)) return [g.name, `${gn}・目標額なし`]; if (g.auto && !(num0(g.target) > 0)) return [g.name, `${gn}・目標 ${kY(tg)}万（次の1年に払う額）`];
   return [g.name, goalGrp(g) === "irregular" ? `特別費・上限 ${kY(g.target)}万まで` : `イベント・目標 ${kY(g.target)}万まで${g.due ? `（${ymLabel(g.due)}）` : ""}`]; };
 function allocEff(ym){ const p = planOf(ym); if (!p.alloc) return null; const al = {...p.alloc}, j = adjOf(ym);
   Object.entries(j.add).forEach(([k, v]) => al[k] = num0(al[k]) + v); Object.entries(j.cut).forEach(([k, v]) => al[k] = num0(al[k]) - v); return al; }
@@ -4007,7 +4011,7 @@ const ruleMv = (l, i, n) => `<span class="rmv"><button type="button" class="sbtn
 function goalBehind(ym, grp, actual){ const gb = goalBase(ym); const need = goalsOn().filter(g => goalGrp(g) === grp && g.start && ym >= g.start).reduce((t, g) => t + Math.max(0, num0(gb.bal[g.id]) + num0(gb.m[g.id]) - goalSpendDef(ym, g)), 0); return need > 0 && actual < need - 500; }
 /* 2026-11-22：行き先ごとの上限の入力（月○円まで）と、もう1つの選び方（目標額まで／残りぜんぶ／残高ぜんぶ）。どちらか1つが必ず選ばれている */
 function capCtl(l, k){ const c = ruleCap(l, k), g = k.replace(/^d:/, "").startsWith("g:") ? goalsAll().find(x => x.id === k.replace(/^d:/, "").slice(2)) : null;
-  const alt = l === "plus" ? (k === "invest" ? ["rest", "残りぜんぶ"] : k === "living" || (g && num0(g.target) > 0) ? ["goal", "目標額まで"] : null) : ["all", k === "d:invest" ? "積立ぜんぶ" : "残高ぜんぶ"];
+  const alt = l === "plus" ? (k === "invest" ? ["rest", "残りぜんぶ"] : k === "living" || (g && goalTgt(g) > 0) ? ["goal", "目標額まで"] : null) : ["all", k === "d:invest" ? "積立ぜんぶ" : "残高ぜんぶ"];
   return `<span class="capc"><label class="capa${c.m === "amt" ? " on" : ""}">月<input class="capin" inputmode="decimal" data-l="${l}" data-k="${esc(k)}" value="${c.m === "amt" ? String(Math.round(num0(c.v) / 1000) / 10) : ""}" placeholder="0">万まで</label>${alt ? `<button type="button" class="capb${c.m === alt[0] ? " on" : ""}" data-act="capmode" data-l="${l}" data-k="${esc(k)}" data-m="${alt[0]}">${alt[1]}</button>` : ""}</span>`; }
 /* 2026-11-23：切り替えはすぐ画面に出して（CAPP）、保存は裏で順番に。入力欄の変更とボタンが続けて来ても、最後の操作が残る */
 let CAPQ = Promise.resolve(); const CAPP = window.CAPP = {}, CAPT = {};
@@ -4022,7 +4026,7 @@ function allocRuleSheet(){ const ym = curYm(), p = planOf(ym), a = monthAgg(ym),
   const bal = bucketBal(ym), liv = num0(bal.common) + num0(bal.emergency), keep = num0(p.alloc?.living) * keepM(ym), gb = goalBase(ym), ge = goalEnd(ym);
   const plus = v => v > 0 ? `<b class="plusn num">+${kY(v)}万</b>` : `<span class="note">－</span>`;
   const step = (no, t, sub, v, extra = "") => `<div class="srow"><span class="sno">${no}</span><span class="sn"><b>${t}</b><small>${sub}</small>${extra}</span><span class="sv">${plus(v)}</span></div>`;
-  const gl = goalsOn().map(g => `<div class="sgoal"><span>${esc(g.name)}</span><span class="num">${kY(num0(ge[g.id]))}万${num0(g.target) > 0 ? ` / ${kY(g.target)}万${g.due ? `（${ymLabel(g.due)}まで）` : ""}` : "（目標額なし）"}</span><span class="num">毎月 ${kY(num0(gb.m[g.id]))}万${num0(j.gadd?.[g.id]) > 0 ? `・余りから +${kY(j.gadd[g.id])}万` : ""}</span></div>`).join("");
+  const gl = goalsOn().map(g => `<div class="sgoal"><span>${esc(g.name)}</span><span class="num">${kY(num0(ge[g.id]))}万${num0(g.target) > 0 ? ` / ${kY(g.target)}万${g.due ? `（${ymLabel(g.due)}まで）` : ""}` : goalTgt(g, ym) > 0 ? ` / ${kY(goalTgt(g, ym))}万（次の1年に払う額）` : "（目標額なし）"}</span><span class="num">毎月 ${kY(num0(gb.m[g.id]))}万${num0(j.gadd?.[g.id]) > 0 ? `・余りから +${kY(j.gadd[g.id])}万` : ""}</span></div>`).join("");
   openSheet(`<h3>分配（${ymLabel(ym)}）</h3>
   ${p.alloc ? `<section class="bag" style="--zc:${GCOL.living}"><div class="bar ar3 hd"><span class="n"></span><span class="hb">予算</span><span class="hb">分配</span></div>
     <div class="bar ar3"><span class="n">収入（${pm}月に入った分）</span>${cell(num0(ib), Math.round(a.inc))}</div>
@@ -4031,7 +4035,7 @@ function allocRuleSheet(){ const ym = curYm(), p = planOf(ym), a = monthAgg(ym),
     <p class="note">${a.incDef ? `${pm}月に入った収入を入れると、余りの行き先が決まります（今は予算の額で計算）。` : j.d >= 0 ? `${pm}月に入った収入が予算より <b class="plusn">${kY(j.d)}万</b> 多いので、上から順に入れます。` : `${pm}月に入った収入が予算より <b class="neg">${kY(-j.d)}万</b> 少ない月です（下の「足りないとき」）。`}</p>
     <div class="rlist">${(() => { const L = rulePlus(), NO = "①②③④⑤⑥⑦⑧⑨⑩⑪⑫", val = k => k.startsWith("g:") ? Math.max(0, num0(j.gadd?.[k.slice(2)])) : ({living: num0(j.add.living), pocket: num0(j.add.miho) + num0(j.add.kazu), invest: num0(j.add.invest)})[k] || 0;
       return L.map((k, i) => { const [t, sub] = ruleLab(k), g = k.startsWith("g:") ? goalsAll().find(x => x.id === k.slice(2)) : null;
-        return `<div class="srow rulerow" data-l="plus" data-rk="${esc(k)}"><span class="sno">${NO[i] || i + 1}</span><span class="sn"><b>${esc(t)}</b><small>${k === "living" ? `今 ${kY(liv)}万 ／ 目標 ${kY(keep)}万` : g ? `${goalGrp(g) === "irregular" ? "特別費" : "イベント"}・今 ${kY(num0(ge[g.id]))}万${num0(g.target) > 0 ? ` ／ 目標 ${kY(g.target)}万` : ""}` : k === "pocket" ? "1人あたり・同じ額ずつ" : k === "invest" ? "証券" : sub}</small>${capCtl("plus", k)}</span><span class="sv">${plus(val(k))}</span><span class="rdrag" aria-label="押したまま動かして並べ替え">☰</span></div>`; }).join(""); })()}</div>
+        return `<div class="srow rulerow" data-l="plus" data-rk="${esc(k)}"><span class="sno">${NO[i] || i + 1}</span><span class="sn"><b>${esc(t)}</b><small>${k === "living" ? `今 ${kY(liv)}万 ／ 目標 ${kY(keep)}万` : g ? `${goalGrp(g) === "irregular" ? "特別費" : "イベント"}・今 ${kY(num0(ge[g.id]))}万${goalTgt(g, ym) > 0 ? ` ／ 目標 ${kY(goalTgt(g, ym))}万${g.auto && !(num0(g.target) > 0) ? "（次の1年に払う額）" : ""}` : " ／ 目標額なし"}` : k === "pocket" ? "1人あたり・同じ額ずつ" : k === "invest" ? "証券" : sub}</small>${capCtl("plus", k)}</span><span class="sv">${plus(val(k))}</span><span class="rdrag" aria-label="押したまま動かして並べ替え">☰</span></div>`; }).join(""); })()}</div>
     <p class="note">右の ☰ を押したまま上下に動かすと、順番を変えられます。それぞれ「月○円まで」か「目標額まで」のどちらかで止まり、どこにも入らなかった余りは生活費の貯蓄に残ります。<button type="button" class="linkbtn" data-act="goals" data-id="irregular">目標を見る・変える</button></p>
   </section>
   <section class="card spri"><h2>足りないとき（上から順に減らす）</h2>
@@ -4154,7 +4158,7 @@ function savTotalPlan(ym, delta){ const out = []; let rest = Math.round(delta); 
   if (rest > 0){ const keep = num0(p.alloc?.living) * keepM(ym), liv = num0(bal.common) + num0(bal.emergency);
     rulePlus().forEach(k => { if (rest <= 0) return;
       if (k === "living"){ const x = Math.max(0, Math.min(rest, Math.round(keep - liv))); if (x){ out.push({b: "common", amount: x, what: "生活費"}); rest -= x; } }
-      else if (k.startsWith("g:")){ const g = goalsOn().find(x => x.id === k.slice(2)); if (!g) return; const x = Math.max(0, Math.min(rest, Math.round(num0(g.target) - num0(ge[g.id])))); if (x){ out.push({b: goalGrp(g), goal: g.id, amount: x, what: g.name}); rest -= x; } } }); }
+      else if (k.startsWith("g:")){ const g = goalsOn().find(x => x.id === k.slice(2)); if (!g) return; const x = Math.max(0, Math.min(rest, Math.round(goalTgt(g, ym) - num0(ge[g.id])))); if (x){ out.push({b: goalGrp(g), goal: g.id, amount: x, what: g.name}); rest -= x; } } }); }
   else if (rest < 0){ let need = -rest; ruleMinus().forEach(k => { if (need <= 0 || k !== "kozShared") return; const g = goalOf("👬こづかい"); if (!g) return; const x = Math.min(need, Math.max(0, Math.round(num0(ge[g.id])))); if (x){ out.push({b: goalGrp(g), goal: g.id, amount: -x, what: g.name}); need -= x; } }); rest = -need; }
   if (rest) out.push({b: "common", amount: rest, what: "生活費"}); return out; }
 function savTotalSheet(){ const ym = curYm(), bal = bucketBal(ym), cur = Object.keys(BK).reduce((t, b) => t + num0(bal[b]), 0);

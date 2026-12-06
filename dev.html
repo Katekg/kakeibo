@@ -955,7 +955,7 @@ section.ios { display: flex !important; flex-direction: column; overflow: hidden
 .ios .ig > * + *::before { content: ""; position: absolute; left: 0; top: 22%; height: 56%; width: 1px; background: var(--sep); }
 .ios .ihead > * + *::before { display: none; }
 .ios .mjn { font-size: .64rem; color: var(--mut2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-bottom: 2px; } .ios .mjn i { display: inline-block; width: 7px; height: 7px; border-radius: 50%; margin-right: 3px; vertical-align: 0; }
-.ios .mjc { padding: 4px 0; } .ios .mjc b { font-size: 1.22rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; } .ios .mjc small { font-size: .56rem; color: var(--mut2); min-height: 1.15em; }
+.ios .mjc { padding: 4px 0; align-content: start; }   /* 2026-12-06：下の小さい字がない列も、名前と金額の高さをそろえる */ .ios .mjc b { font-size: 1.22rem; font-weight: 600; letter-spacing: -.02em; line-height: 1.2; } .ios .mjc small { font-size: .56rem; color: var(--mut2); min-height: 1.15em; }
 .ios .isep { height: 1px; background: var(--sep); margin: 6px 10px 2px; } .ios .ilab { font-size: .62rem; color: var(--mut2); padding: 0 12px; }
 .ios .mjm { font-size: .8rem; color: #ff9500; padding: 2px 0; min-height: 1.3em; font-weight: 500; } .ios .mjm .z { color: #c7c7cc; } .ios .mjm .neg { color: #ff3b30; }
 .ios .imsg { display: flex; align-items: center; gap: 10px; padding: 10px 14px; } .ios .imsg i { flex: none; width: 24px; height: 24px; border-radius: 50%; background: #ff9500; color: #fff; display: grid; place-items: center; font-style: normal; font-weight: 800; font-size: .8rem; } .ios .imsg.neg i { background: #ff3b30; }

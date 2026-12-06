@@ -3923,9 +3923,9 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
     <h3 class="ihd">${hv("収入", a.inc)}<small>${Number(prevYmOf(ym).slice(5))}月に入った分</small></h3>
     <button class="icard ip icl" style="--n:${(incCells.match(/class="ipc"/g) || []).length}" data-act="incact">${incCells}</button>
     <h3 class="ihd">${hv("支出", a.spend)}</h3>
-    <div class="icard grow icl" style="--n:${cols.length}"><div class="ig">${spend}</div></div>
+    <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${spend}</div></div>
     <h3 class="ihd">${hv("貯蓄", savTot)}<small>${Number(ym.slice(5))}月末</small></h3>
-    <div class="icard grow icl" style="--n:${cols.length}"><div class="ig">${save}</div><div class="ig imv">${move}</div></div>
+    <div class="icard grow icl" style="--n:${cols.length}"><div class="ig" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${save}</div><div class="ig imv" style="grid-template-columns:repeat(${cols.length},minmax(0,1fr))">${move}</div></div>
     <div class="irow2 ir11"><div class="icol"><h3 class="ihd">${hv("証券", secTot)}<small>評価額</small></h3>
     <div class="icard ip isec2 icl" style="--n:${(secCells.match(/class="ipc"/g) || []).length}"><button class="ipw" data-act="invlist">${secCells}</button>${tj("🧑🏻") || tj("👩🏼") ? "" : `<button class="isecm" data-act="allocrule" data-id="invest"><span class="yl">+${kY(Math.max(num0(a.inv), num0(invB)))}</span><small>今月の積立（2人）</small></button>`}</div></div>
     ${adv ? `<div class="icol"><h3 class="ihd">${hv("建替中", adv.tot)}</h3><button class="icard ip" data-act="advman">${advCells}</button></div>` : ""}</div>

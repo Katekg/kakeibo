@@ -3908,9 +3908,11 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
   const hv = (t, v) => `<span class="iht">${t}<b class="ihv num">${kY(v)}</b><small>万円</small></span>`;
   const pc = (e, v, sub = "") => `<span class="ipc"><small>${e}</small><b class="num">${v == null ? "—" : kY(v)}</b>${sub}</span>`, sg = (d, cls) => `<em class="${cls}">${kS(d)}</em>`;
   const zi = zanOf(prevYmOf(ym)) || {}, hz = v => v !== undefined && v !== null && v !== "", half = ib == null ? null : ib / 2;
-  const incCells = a.incDef ? pc("🧑🏻", half, `<em class="z">予算</em>`) + pc("👩🏼", half, `<em class="z">予算</em>`)
-    : !hz(zi["収入🧑🏻"]) && !hz(zi["収入👩🏼"]) ? pc("👬", a.inc)
-    : [["🧑🏻", "収入🧑🏻"], ["👩🏼", "収入👩🏼"]].map(([e, n]) => { const v = num0(zi[n]), d = half == null ? null : v - half; return pc(e, v, d == null ? "" : sg(d, Math.abs(d) < 500 ? "z" : d < 0 ? "neg" : "gr")); }).join("") + (num0(zi["収入👬建替返還分"]) ? pc("建替返還", num0(zi["収入👬建替返還分"]), `<em class="z">&nbsp;</em>`) : "");
+  /* 2026-12-06：その月に入った副収入（こづかいの予算に足す分）を、収入の段の下に小さく出す。ない月は出さない */
+  const sbT = subTot(ym), sb = k => !sbT ? "" : subInc(ym, k) ? `<em class="yl">＋副収入 ${kY(subInc(ym, k))}</em>` : `<em class="z">&nbsp;</em>`;
+  const incCells = a.incDef ? pc("🧑🏻", half, `<em class="z">予算</em>` + sb("kazu")) + pc("👩🏼", half, `<em class="z">予算</em>` + sb("miho"))
+    : !hz(zi["収入🧑🏻"]) && !hz(zi["収入👩🏼"]) ? pc("👬", a.inc, sbT ? `<em class="yl">＋副収入 ${kY(sbT)}</em>` : "")
+    : [["🧑🏻", "収入🧑🏻", "kazu"], ["👩🏼", "収入👩🏼", "miho"]].map(([e, n, k]) => { const v = num0(zi[n]), d = half == null ? null : v - half; return pc(e, v, (d == null ? "" : sg(d, Math.abs(d) < 500 ? "z" : d < 0 ? "neg" : "gr")) + sb(k)); }).join("") + (num0(zi["収入👬建替返還分"]) ? pc("建替返還", num0(zi["収入👬建替返還分"]), `<em class="z">&nbsp;</em>`) : "");
   let isrc = ym; for (let i = 0; i < 24 && !invHOf(isrc); i++) isrc = prevYmOf(isrc); const ih = invHOf(isrc) || {};
   const iw = w => INV_FUNDS.filter(f => f[1] === w).reduce((t, [k]) => ({v: t.v + num0(ih[k]?.v), g: t.g + num0(ih[k]?.g)}), {v: 0, g: 0});
   const secTot = invHOf(isrc) ? iw("🧑🏻").v + iw("👩🏼").v : num0(invC?.bal);

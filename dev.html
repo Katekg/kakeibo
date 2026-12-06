@@ -4285,7 +4285,7 @@ function incActSheet(){
   <form data-form="incact" data-ym="${ym}" style="display:grid;gap:10px">
     ${sec(py, `${Number(py.slice(5))}月に入った収入`, `この額を${Number(ym.slice(5))}月に分配します。入れていないときは予算の額で計算します。`)}
     ${ym === TODAY.slice(0, 7) ? sec(ym, `${Number(ym.slice(5))}月に入った収入`, `20日ごろの給料が入ったら入れます。${Number(nextYm(ym).slice(5))}月に分配します。`) : ""}
-    <section class="bag" style="--zc:${GCOL.inc}"><div class="bah"><span>${Number(ym.slice(5))}月の副収入</span></div>${SUBP.map(([k, n, l]) => `<div class="bar act3"><span class="n">${l}</span><span class="bbud num">${(() => { const c = zanCats().find(x => kozOf(x) === k); return c ? esc(c.replace(/[\d.]+$/, "")) : ""; })()}</span><input class="yenin3 num" data-y="${ym}" data-sub="1" data-n="${n}" inputmode="numeric" value="${yen0((zanOf(ym) || {})[n])}" placeholder="0" aria-label="${l}"></div>`).join("")}<p class="note" style="margin:4px 8px">メルペイなどで入ったお金です。分配する収入には入れず、入った月のその人のこづかいの予算に足します。</p></section>
+    <section class="bag" style="--zc:${GCOL.inc}"><div class="bah"><span>${Number(ym.slice(5))}月の副収入</span></div>${SUBP.map(([k, n, l]) => `<div class="bar act3"><span class="n">${l}</span><span></span><input class="yenin3 num" data-y="${ym}" data-sub="1" data-n="${n}" inputmode="numeric" value="${yen0((zanOf(ym) || {})[n])}" placeholder="0" aria-label="${l}"></div>`).join("")}<p class="note" style="margin:4px 8px">メルペイなどで入ったお金です。分配する収入には入れず、入った月のその人のこづかいの予算に足します。</p></section>
     <p class="note">収入の予算は、支出の予算の合計（投資を含む）を半分ずつにした額です（建替返還分は予算なし）。予算をタップすると支出の予算の一覧が出ます。</p>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">保存</button></div>
   </form>`); calcIncAct(); }

@@ -2882,7 +2882,12 @@ const ADJB = {};
 const incOf = ym => { const p = planOf(ym), incA = recvInc(prevYmOf(ym)), hasA = incA !== undefined && incA !== null && incA !== "", ib = p.alloc ? incBudSum(ym) : null;
   return {inc: num0(hasA ? incA : ib), incDef: !hasA && ib != null, ret: hasA ? num0(zanOf(prevYmOf(ym))?.["収入👬建替返還分"]) : 0}; };
 const cutOf = ym => { if (ADJB[ym] || !planOf(ym).alloc) return {}; const ai = incOf(ym); if (ai.incDef || Math.round(ai.inc - ai.ret - num0(budTot(ym))) >= 0) return {}; return adjOf(ym).cutMid || {}; };
-const budEff = (ym, n) => { const b = zanBud(ym, n); return b == null ? null : Math.max(0, b - num0(cutOf(ym)[n])); };
+/* 2026-12-06：副収入（メルペイなど）。入った月の、その人のこづかいの予算に足す（分配する収入には入れない） */
+const SUBP = [["kazu", "収入🧑🏻副収入", "🧑🏻副収入"], ["miho", "収入👩🏼副収入", "👩🏼副収入"]];
+const subInc = (ym, k) => { const x = SUBP.find(q => q[0] === k); return x ? num0(zanOf(ym)?.[x[1]]) : 0; };
+const subTot = ym => SUBP.reduce((t, [k]) => t + subInc(ym, k), 0);
+const kozOf = n => { const g = zanGrp(n); return (g === "kazu" || g === "miho") && String(n).includes("こづかい") ? g : null; };
+const budEff = (ym, n) => { const b = zanBud(ym, n); return b == null ? null : Math.max(0, b - num0(cutOf(ym)[n])) + (kozOf(n) ? subInc(ym, kozOf(n)) : 0); };
 function adjOf(ym){ const ck = "a" + ym; if (GCACHE[ck]) return GCACHE[ck]; ADJB[ym] = true; try { return adjOf0(ym); } finally { delete ADJB[ym]; } }
 function adjOf0(ym){ const ck = "a" + ym; const p = planOf(ym), r = {d: 0, plus: 0, add: {}, cut: {}, cutMid: {}, save: 0, gadd: {}};
   if (!p.alloc) return GCACHE[ck] = r; const ai = incOf(ym); if (ai.incDef) return GCACHE[ck] = r;
@@ -2936,7 +2941,7 @@ const ruleLab = k => { if (k === "d:pocket") return ["👩🏼・🧑🏻の貯�
   const tg = goalTgt(g), gn = goalGrp(g) === "irregular" ? "特別費" : "イベント"; if (!(tg > 0)) return [g.name, `${gn}・目標額なし`]; if (g.auto && !(num0(g.target) > 0)) return [g.name, `${gn}・目標 ${kY(tg)}万（次の1年に払う額）`];
   return [g.name, goalGrp(g) === "irregular" ? `特別費・上限 ${kY(g.target)}万まで` : `イベント・目標 ${kY(g.target)}万まで${g.due ? `（${ymLabel(g.due)}）` : ""}`]; };
 function allocEff(ym){ const p = planOf(ym); if (!p.alloc) return null; const al = {...p.alloc}, j = adjOf(ym);
-  Object.entries(j.add).forEach(([k, v]) => al[k] = num0(al[k]) + v); Object.entries(j.cut).forEach(([k, v]) => al[k] = num0(al[k]) - v); return al; }
+  Object.entries(j.add).forEach(([k, v]) => al[k] = num0(al[k]) + v); Object.entries(j.cut).forEach(([k, v]) => al[k] = num0(al[k]) - v); SUBP.forEach(([k]) => { const v = subInc(ym, k); if (v) al[k] = num0(al[k]) + v; }); return al; }
 function monthMoves(ym){
   // 2026-11-11：振り分けはやめた。移行額＝予算−支出−貯蓄から回した額。非常時用（今は共通の貯蓄に合わせて表示）＝収入−（予算−貯蓄から）の合計−投資
   const a = monthAgg(ym), p = planOf(ym), mv = {}, xf = {}, dr = p.draw, al = allocEff(ym);
@@ -2944,7 +2949,7 @@ function monthMoves(ym){
   TCOLS.filter(c => MAIN4.includes(c.k)).forEach(c => mv[c.b] = al ? num0(al[c.k]) - num0(a.g[c.k]) : p.move[c.k] != null ? p.move[c.k] : num0(a.mv[c.b]));
   const invA = al && !(isAct(ym) && Object.keys(S.monthin?.[ym]?.used || {}).some(n => zanGrp(n) === "invest")) ? Math.max(a.inv, num0(al.invest)) : a.inv;   // 2026-11-16：余りからのNISA積立は、実績を入れるまでは積み立てた扱い
   mv.adv = num0(a.ret) - num0(a.g.adv);   /* 2026-11-23：建替の貯蓄＝返ってきた分−立て替えた分 */
-  mv.emergency = al ? a.inc - num0(a.ret) - MAIN4.reduce((s, k) => s + num0(al[k]), 0) - invA : p.move.emergency != null ? p.move.emergency : num0(a.mv.emergency);
+  mv.emergency = al ? a.inc - num0(a.ret) + subTot(ym) - MAIN4.reduce((s, k) => s + num0(al[k]), 0) - invA : p.move.emergency != null ? p.move.emergency : num0(a.mv.emergency);
   p.savMoves.forEach(x => { xf[x.from] = num0(xf[x.from]) - num0(x.amount); xf[x.to] = num0(xf[x.to]) + num0(x.amount); });
   (p.balAdj || []).forEach(x => { xf[x.b] = num0(xf[x.b]) + num0(x.amount); });   // 2026-11-21：貯蓄の合計を合わせた分（残高調整）
   (p.goalMoves || []).forEach(x => { const gOf = id => goalsAll().find(g => g.id === id), fb = goalGrp(gOf(x.from)), tb = String(x.to).startsWith("b:") ? String(x.to).slice(2) : goalGrp(gOf(x.to)); if (fb !== tb){ xf[fb] = num0(xf[fb]) - num0(x.amount); xf[tb] = num0(xf[tb]) + num0(x.amount); } });   // 2026-11-21：枠をまたぐ目標の移動は貯金どうしの移動
@@ -3116,7 +3121,7 @@ function colsOf(ym){
   return TCOLS.map(c => {
     if (c.inv) return {...c, spent: a.inv, move: a.inv, bal: invBalOf(ym)};
     const spent = c.k === "emergency" ? 0 : num0(a.g[c.k]), move = num0(mv[c.b]), b = num0(bal[c.b]), act = sv[SVKEY[c.b]];
-    return {...c, spent, move, xf: num0(xf[c.b]), draw: num0(p.draw[c.k]), alloc: al && c.k !== "emergency" ? num0(al[c.k]) : spent + move, bud: p.alloc ? num0(p.alloc[c.k]) : null, planned: !!p.alloc, moveOv: p.move[c.k] != null,
+    return {...c, spent, move, xf: num0(xf[c.b]), draw: num0(p.draw[c.k]), alloc: al && c.k !== "emergency" ? num0(al[c.k]) : spent + move, bud: p.alloc ? num0(p.alloc[c.k]) + subInc(ym, c.k) : null, planned: !!p.alloc, moveOv: p.move[c.k] != null,
       bal: b, act, neg: b < 0, warn: ym === nowYm && act != null && Math.round(act) !== Math.round(b)};
   });
 }
@@ -4280,10 +4285,11 @@ function incActSheet(){
   <form data-form="incact" data-ym="${ym}" style="display:grid;gap:10px">
     ${sec(py, `${Number(py.slice(5))}月に入った収入`, `この額を${Number(ym.slice(5))}月に分配します。入れていないときは予算の額で計算します。`)}
     ${ym === TODAY.slice(0, 7) ? sec(ym, `${Number(ym.slice(5))}月に入った収入`, `20日ごろの給料が入ったら入れます。${Number(nextYm(ym).slice(5))}月に分配します。`) : ""}
+    <section class="bag" style="--zc:${GCOL.inc}"><div class="bah"><span>${Number(ym.slice(5))}月の副収入</span></div>${SUBP.map(([k, n, l]) => `<div class="bar act3"><span class="n">${l}</span><span></span><input class="yenin3 num" data-y="${ym}" data-sub="1" data-n="${n}" inputmode="numeric" value="${yen0((zanOf(ym) || {})[n])}" placeholder="0" aria-label="${l}"></div>`).join("")}<p class="note" style="margin:4px 8px">メルペイなどで入ったお金です。分配する収入には入れず、入った月のその人のこづかいの予算に足します。</p></section>
     <p class="note">収入の予算は、支出の予算の合計（投資を含む）を半分ずつにした額です（建替返還分は予算なし）。予算をタップすると支出の予算の一覧が出ます。</p>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">保存</button></div>
   </form>`); calcIncAct(); }
-function calcIncAct(){ const f = document.querySelector('form[data-form="incact"]'); if (!f) return; const t = {}; f.querySelectorAll("input[data-y]").forEach(i => t[i.dataset.y] = num0(t[i.dataset.y]) + num0(numOrNull(i.value))); f.querySelectorAll("[data-it]").forEach(e => e.textContent = num0(t[e.dataset.it]).toLocaleString("ja-JP")); }
+function calcIncAct(){ const f = document.querySelector('form[data-form="incact"]'); if (!f) return; const t = {}; f.querySelectorAll("input[data-y]:not([data-sub])").forEach(i => t[i.dataset.y] = num0(t[i.dataset.y]) + num0(numOrNull(i.value))); f.querySelectorAll("[data-it]").forEach(e => e.textContent = num0(t[e.dataset.it]).toLocaleString("ja-JP")); }
 document.addEventListener("input", e => { if (e.target.classList?.contains("yenin3")){ const t = e.target, d = t.value.replace(/[^\d]/g, ""); t.value = d ? Number(d).toLocaleString("ja-JP") : ""; calcCatAct(); calcIncAct(); } });
 /* 特別費の移行額：分配−支出＋余り貯金（余りを貯金へ入れた額） */
 function amariSheet(){

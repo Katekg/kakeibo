@@ -1448,9 +1448,9 @@ html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(4) { grid-column: 2; grid-r
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(5) { grid-column: 2; grid-row: 3 / 5; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(6) { grid-column: 2; grid-row: 5; }
 html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(7) { grid-column: 2; grid-row: 6; align-self: start; }
-html.pc #view:has(> .whoblk) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 22px; align-items: start; }
+html.pc #view:has(> .whoblk) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 22px; align-items: start; }
 html.pc #view:has(> .whoblk) > * { grid-column: 1 / -1; min-width: 0; }
-html.pc #view:has(> .whoblk) > .whoblk, html.pc #view:has(> .whoblk) > .group.soon, html.pc #view:has(> .whoblk) > .group.unused { grid-column: auto; }
+html.pc #view > .whoblk:has(+ .whoblk), html.pc #view > .whoblk + .whoblk, html.pc #view:has(> .whoblk) > .group.soon:has(+ .group.unused), html.pc #view:has(> .whoblk) > .group.soon + .group.unused { grid-column: auto; }
 html.pc .sheet-wrap:not(.top) { align-items: center; }
 html.pc .sheet { max-width: 800px !important; width: 100%; box-sizing: border-box; justify-self: center; border-radius: var(--r-xl) !important; }
 html.pc #subnav { max-width: 520px; }

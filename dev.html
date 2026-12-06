@@ -1431,6 +1431,8 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 .layb svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 .layb[aria-pressed="true"] { background: var(--lav); color: var(--accent); }
 .monthnav.mn2 > .lay { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+html:not(.pc) .monthnav.mn2 > .lay { flex-direction: column; border-radius: 12px; }
+html:not(.pc) .monthnav.mn2 > .lay .layb { padding: 2px 5px; }
 .lhl { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
 .syncrow { align-items: center; }
 html.pc .wrap { box-sizing: border-box !important; max-width: 1180px !important; padding-left: 152px !important; padding-right: 28px !important; padding-top: 18px !important; padding-bottom: 32px !important; }

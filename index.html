@@ -1424,6 +1424,38 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 .rdrag { flex: 0 0 auto; align-self: center; width: 34px; height: 34px; display: grid; place-content: center; font-size: 1.1rem; color: var(--muted); cursor: grab; touch-action: pan-y; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; } .rulerow.holding .rdrag { color: var(--accent); transform: scale(1.15); transition: transform .3s; }
 .schart { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; align-items: end; gap: 4px; height: 150px; padding: 6px 2px 0; } .schart .sb { display: grid; justify-items: center; align-content: end; gap: 2px; height: 100%; font-size: .56rem; color: var(--muted); }
 .schart .sb i { display: block; width: 100%; border-radius: 6px 6px 2px 2px; background: color-mix(in srgb, var(--accent) 55%, transparent); } .schart .sb i.neg { background: color-mix(in srgb, var(--alert, #c0392b) 55%, transparent); } .schart .sb b { font-size: .58rem; color: var(--ink); font-weight: 600; } .schart .sb.on i { background: var(--accent); }
+/* 2026-12-06：パソコン版の見え方（共通ルール）。<html> に pc の印が付いたときだけ効く。スマホ版の見た目は変えない。
+   上の小さいアイコン（スマホ・パソコン）で切り替え、選んだ方を端末に覚える（localStorage kakeiLayout）。選んでいなければ幅900px以上でパソコン版 */
+.lay { flex: none; display: inline-flex; gap: 1px; padding: 2px; border: 1px solid var(--line); border-radius: 999px; background: var(--surface); vertical-align: middle; }
+.layb { border: 0; background: none; padding: 2px 6px; border-radius: 999px; color: var(--muted); cursor: pointer; display: grid; place-items: center; line-height: 0; min-height: 0; }
+.layb svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.layb[aria-pressed="true"] { background: var(--lav); color: var(--accent); }
+.monthnav.mn2 > .lay { position: absolute; left: 0; top: 50%; transform: translateY(-50%); }
+html:not(.pc) .monthnav.mn2 > .lay { flex-direction: column; border-radius: 12px; }
+html:not(.pc) .monthnav.mn2 > .lay .layb { padding: 2px 5px; }
+.lhl { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.syncrow { align-items: center; }
+html.pc .wrap { box-sizing: border-box !important; max-width: 1180px !important; padding-left: 152px !important; padding-right: 28px !important; padding-top: 18px !important; padding-bottom: 32px !important; }
+html.pc.lifewide .wrap { max-width: none !important; padding-left: 140px !important; padding-right: 16px !important; }
+html.pc .tabs { top: 22px !important; bottom: auto !important; left: max(24px, calc(50% - 566px)) !important; right: auto !important; width: 104px !important; max-width: none !important; transform: none !important; grid-template-columns: minmax(0, 1fr) !important; gap: 4px !important; padding: 8px !important; border-radius: 22px !important; }
+html.pc.lifewide .tabs { left: 16px !important; }
+html.pc .tabs button { padding: 10px 0 8px; border-radius: 16px; }
+html.pc .ios:has(> .irow2:nth-child(8)) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr); grid-template-rows: auto auto auto auto auto 1fr; column-gap: 24px; align-content: start; overflow: visible !important; }
+html.pc .ios:has(> .irow2:nth-child(8)) > * { min-width: 0; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(1) { grid-column: 1 / -1; grid-row: 1; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(2) { grid-column: 1; grid-row: 2; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(3) { grid-column: 1; grid-row: 3; align-self: start; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(8) { grid-column: 1; grid-row: 4 / 7; align-self: start; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(4) { grid-column: 2; grid-row: 2; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(5) { grid-column: 2; grid-row: 3 / 5; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(6) { grid-column: 2; grid-row: 5; }
+html.pc .ios:has(> .irow2:nth-child(8)) > :nth-child(7) { grid-column: 2; grid-row: 6; align-self: start; }
+html.pc #view:has(> .whoblk) { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; column-gap: 22px; align-items: start; }
+html.pc #view:has(> .whoblk) > * { grid-column: 1 / -1; min-width: 0; }
+html.pc #view > .whoblk:has(+ .whoblk), html.pc #view > .whoblk + .whoblk, html.pc #view:has(> .whoblk) > .group.soon:has(+ .group.unused), html.pc #view:has(> .whoblk) > .group.soon + .group.unused { grid-column: auto; }
+html.pc .sheet-wrap:not(.top) { align-items: center; }
+html.pc .sheet { max-width: 800px !important; width: 100%; box-sizing: border-box; justify-self: center; border-radius: var(--r-xl) !important; }
+html.pc #subnav { max-width: 520px; }
 </style>
 
 <script>
@@ -1481,7 +1513,7 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
 </script>
 <div class="wrap" id="app" lang="ja">
   <div id="subnav"></div>
-  <div class="syncrow"><span id="syncState"></span></div>
+  <div class="syncrow"><span id="syncState"></span><span id="layCons"></span></div>
   <div class="sysalert" id="sysAlert" role="alert" hidden></div>
   <nav class="tabs bottom" aria-label="画面切り替え">
     <button data-tab="top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11 12 4l8 7v8.5a.5.5 0 0 1-.5.5H15v-6H9v6H4.5a.5.5 0 0 1-.5-.5Z"/></svg><span>トップ</span></button>
@@ -1520,7 +1552,18 @@ async function checkUpdate(){
   } catch (e) {}
 }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") checkUpdate(); });
+/* 2026-12-06：パソコンでは開いたまま裏に回らないことが多いので、窓に戻ったときと、画面に出ている間は5分ごとにも確かめる（確かめるのは1分に1回まで：updLast） */
+window.addEventListener("focus", checkUpdate);
+setInterval(() => { if (document.visibilityState === "visible") checkUpdate(); }, 5 * 60 * 1000);
 setTimeout(checkUpdate, 3000);
+/* 2026-12-06：パソコン版の見え方の切り替え */
+const LAYOUT_KEY = "kakeiLayout";
+const layoutMode = () => { let v = null; try { v = localStorage.getItem(LAYOUT_KEY); } catch (e) {} return v === "pc" || v === "sp" ? v : (window.innerWidth >= 900 ? "pc" : "sp"); };
+const applyLayout = () => document.documentElement.classList.toggle("pc", layoutMode() === "pc");
+const LAY_ICON = {sp: `<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/>`, pc: `<rect x="4" y="5" width="16" height="11" rx="1.5"/><path d="M2 19.5h20"/>`};
+const layHtml = () => { const m = layoutMode(); return `<span class="lay" role="group" aria-label="表示の切り替え">${[["sp", "スマホ版"], ["pc", "パソコン版"]].map(([k, l]) => `<button type="button" class="layb" data-lay="${k}" aria-pressed="${m === k}" title="${l}" aria-label="${l}"><svg viewBox="0 0 24 24" aria-hidden="true">${LAY_ICON[k]}</svg></button>`).join("")}</span>`; };
+applyLayout(); window.addEventListener("resize", applyLayout);
+document.addEventListener("click", e => { const b = e.target.closest?.(".layb"); if (!b) return; e.preventDefault(); e.stopPropagation(); try { localStorage.setItem(LAYOUT_KEY, b.dataset.lay); } catch (x) {} applyLayout(); document.querySelectorAll(".layb").forEach(x => x.setAttribute("aria-pressed", String(x.dataset.lay === b.dataset.lay))); window.dispatchEvent(new Event("resize")); }, true);
 /* 2026-10-19：食費（食材）は画面から外した（米などの記録はデータに残る） */
 const KINDS = {consumable: "消耗品"};
 const S = {items: {}, purchases: {}, settings: {budgets: {consumable: 10000, food: 30000}, high: .10, low: .02}, ready: 0,
@@ -1649,6 +1692,7 @@ function syncBadge(){
   document.querySelector('.tabs [data-tab="cons"]')?.classList.toggle("rdot", cc > 0);
   if (SH.busy || SH.sending){ $("syncState").innerHTML = `<span class="badge warn sending" role="status"><i class="spin" aria-hidden="true"></i>${esc(SH.prog || "シートへ送信中…")}</span>`; return; }
   const here = !UI.nav.length && (UI.tab === "tx" || UI.tab === "cons"), n = UI.tab === "tx" ? txc : cc;
+  { const lc = $("layCons"); if (lc) lc.innerHTML = here ? layHtml() : ""; }
   $("syncState").innerHTML = !here ? "" : n ? `<button class="badge warn bbtn" data-act="mark">シート未反映 ${n}件</button>${UI.mark ? `<button class="badge bbtn" data-act="markoff">非表示</button><button class="badge done bbtn" data-act="sheetsync">シートへ反映</button>` : ""}` : `<span class="badge done">シートと同期済み</span>`;
 }
 /* お知らせの一覧（「！」をタップで出す） */
@@ -3706,7 +3750,7 @@ function lifeView(){
     <tr class="bal"><th class="lh"><button type="button" class="lbl" data-act="lifeEdit" data-id="bal">貯蓄の合計</button></th>${cols.map(c => { const v = endOf(c); return `<td class="${v < 0 ? "negb" : ""}" data-act="lifeBal" data-col="${c.key}">${lifeK(v) || "0"}</td>`; }).join("")}${af("bal")}</tr>
     ${L.nisa || L.nisa0 ? `<tr class="nisa"><th class="lh"><button type="button" class="lbl" data-act="lifeEdit" data-id="nisa">NISA評価額</button></th>${cols.map(c => `<td>${lifeK(nv[c.ix[c.ix.length - 1]]) || "0"}</td>`).join("")}${af("nisaV")}</tr>` : ""}`;
   // 65歳からの取り崩し
-  return `<div class="lifetop">${lifeTree()}</div><div class="lifehead"><button type="button" class="linkbtn lhelp" data-act="lifeHelp">📖 見方</button><span class="lt">${yms[0].slice(0, 4)}〜${L.endY}年<small>万円</small>${info(`${L.endAge}歳（${L.endY}年）までの見通しです。<br>・左の項目名をタップ → その項目の入力。▸をタップ → 内訳<br>・年をタップ → その年の1〜12月。月をタップ → 年に戻る<br>・🚗（車の購入）・👶（生まれる月）・💼（次の会社に入る月）・📌（1回だけの予定）・🏥（老人ホームに入る月）は長押しして横に動かすと、時期が変わり、費用や収入・税金も一緒にずれます<br>・項目はFPのキャッシュフロー表の分け方（基本生活費・住居関連費・車両費・教育費・保険料・税・社会保険料・一時的な支出・その他の支出）です<br>・収入は額面（税・社会保険料を引く前）。税・社会保険料は別の行で引きます。会社にいる間は健康保険・厚生年金・雇用保険（額面の約15%）・所得税・住民税、退職して次の会社に入るまでは国保・国民年金・住民税、65歳からは年金から国保（75歳から後期高齢者医療）・介護保険・所得税・住民税（どれも目安）<br>・貯蓄残高がマイナスの年は赤くなります<br>・NISAは退職するまで積み立て、そのあとも年${num0(L.nisaR)}%で運用。貯蓄が生活費の${L.bufM}か月分を下回る月だけ、足りない分を売って貯蓄に入れます（売る年は、その年の積立を止めます）${L.infl ? `<br>・支出は毎年${L.infl}%ずつ上がる計算` : ""}`)}</span><button class="sbtn ghost2" data-act="lifeSet">⚙ 設定</button></div>
+  return `<div class="lifetop">${lifeTree()}</div><div class="lifehead"><span class="lhl"><button type="button" class="linkbtn lhelp" data-act="lifeHelp">📖 見方</button>${layHtml()}</span><span class="lt">${yms[0].slice(0, 4)}〜${L.endY}年<small>万円</small>${info(`${L.endAge}歳（${L.endY}年）までの見通しです。<br>・左の項目名をタップ → その項目の入力。▸をタップ → 内訳<br>・年をタップ → その年の1〜12月。月をタップ → 年に戻る<br>・🚗（車の購入）・👶（生まれる月）・💼（次の会社に入る月）・📌（1回だけの予定）・🏥（老人ホームに入る月）は長押しして横に動かすと、時期が変わり、費用や収入・税金も一緒にずれます<br>・項目はFPのキャッシュフロー表の分け方（基本生活費・住居関連費・車両費・教育費・保険料・税・社会保険料・一時的な支出・その他の支出）です<br>・収入は額面（税・社会保険料を引く前）。税・社会保険料は別の行で引きます。会社にいる間は健康保険・厚生年金・雇用保険（額面の約15%）・所得税・住民税、退職して次の会社に入るまでは国保・国民年金・住民税、65歳からは年金から国保（75歳から後期高齢者医療）・介護保険・所得税・住民税（どれも目安）<br>・貯蓄残高がマイナスの年は赤くなります<br>・NISAは退職するまで積み立て、そのあとも年${num0(L.nisaR)}%で運用。貯蓄が生活費の${L.bufM}か月分を下回る月だけ、足りない分を売って貯蓄に入れます（売る年は、その年の積立を止めます）${L.infl ? `<br>・支出は毎年${L.infl}%ずつ上がる計算` : ""}`)}</span><button class="sbtn ghost2" data-act="lifeSet">⚙ 設定</button></div>
   <div class="lifewrap"><table class="lifet"><thead>${head}</thead><tbody>${body}</tbody><tfoot>${foot}</tfoot></table></div>
   ${L.nisa || L.nisa0 ? `<p class="note nmkl"><span><i class="nmk-up"></i>余りをNISAへ</span><span><i class="nmk-down"></i>積立を減らす・止める（色は変わり目の年だけ）</span><span><i class="nmk-sell"></i>NISAを売る</span><span class="nmkh">「NISAへ積立」をタップ → 毎月の積立額をくらべる</span>${(k => k ? `<span class="nmkh">🛡️ 生活防衛資金：生活費${k.m}か月分 ≈ ${Math.round(k.keep / 10000)}万</span>` : "")(M.kp?.[yms.indexOf(TODAY.slice(0, 7))])}</p>` : ""}
 `;
@@ -3886,7 +3930,7 @@ const mvArrow = (j, m, p, act, k, nm) => { const {y, b, r} = mvParts(m, p); if (
   return `<button class="ca ${r ? "up" : "down"} mvc" ${tAt(j, 5)} data-act="${act}" data-id="${k}" aria-label="${nm}：${[y ? `積立${kY(y)}万` : "", b ? `余り${kY(b)}万` : "", r ? `貯蓄から${kY(r)}万を使った` : ""].filter(Boolean).join("・")}"><span class="pair">${y ? one("py", y, "積立") : ""}${b ? one("pb", b, y ? "余り" : "万円") : ""}${r ? one("pr", r, "貯蓄から", "↑") : ""}</span></button>`; };
 const cnm = c => `<span class="cnm" style="--gc:${c.inv ? GCOL.invest : GCOL[c.k]}">${c.n}</span>`;
 function topNav(ym){ const L = topYms(), i = L.indexOf(ym);
-  return `<div class="monthnav mn2 stk pgnav ${TPG()}"><button class="navbtn" data-act="cym" data-ym="${L[i - 1] || ""}" ${i > 0 ? "" : "disabled"} aria-label="前の月">‹</button><strong>${ymLabel(ym)}<span class="pgtag">${isAct(ym) ? "実績" : "予算"}</span>${notices().length ? `<button class="alicon inl" data-act="sysal" aria-label="お知らせ ${notices().length}件">!</button>` : ""}</strong><button class="navbtn" data-act="cym" data-ym="${L[i + 1] || ""}" ${L[i + 1] ? "" : "disabled"} aria-label="次の月">›</button><span class="ckic" aria-hidden="true" style="visibility:hidden"></span>${window.KAKEI_SS ? `<a class="ssbtn" href="${esc(window.KAKEI_SS)}" target="_blank" rel="noopener" aria-label="スプレッドシートを開く" title="スプレッドシートを開く"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></a>` : ""}</div>`; }
+  return `<div class="monthnav mn2 stk pgnav ${TPG()}">${layHtml()}<button class="navbtn" data-act="cym" data-ym="${L[i - 1] || ""}" ${i > 0 ? "" : "disabled"} aria-label="前の月">‹</button><strong>${ymLabel(ym)}<span class="pgtag">${isAct(ym) ? "実績" : "予算"}</span>${notices().length ? `<button class="alicon inl" data-act="sysal" aria-label="お知らせ ${notices().length}件">!</button>` : ""}</strong><button class="navbtn" data-act="cym" data-ym="${L[i + 1] || ""}" ${L[i + 1] ? "" : "disabled"} aria-label="次の月">›</button><span class="ckic" aria-hidden="true" style="visibility:hidden"></span>${window.KAKEI_SS ? `<a class="ssbtn" href="${esc(window.KAKEI_SS)}" target="_blank" rel="noopener" aria-label="スプレッドシートを開く" title="スプレッドシートを開く"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M4 9h16M4 15h16M10 9v12"/></svg></a>` : ""}</div>`; }
 /* 2026-11-23：トップの見た目。左の縦の名前（収入・分配・支出・移行額・貯蓄）はやめて、「収入」「支出」「貯蓄」を横いっぱいの見出しにする。
    見出しの行を足すため、topView0 が作った行の番号を付けかえる（1収入→2、3分配→4、4支出→6、5移行額→7、6貯蓄→9）。
    各列は、カテゴリーの色で左右の縁を太めに塗り、真ん中に向かって背景に溶けるようにする（数字の後ろは背景のまま） */

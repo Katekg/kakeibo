@@ -3893,7 +3893,7 @@ function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
   const svBal = c => c.inv ? c.bal : c.k === "living" ? num0(bal.common) + num0(bal.emergency) : num0(bal[c.k === "irregular" ? "irregular" : c.k === "event" ? "event" : c.k]);
   const nm = c => `<span class="mjn"><i style="background:${colC(c)}"></i>${esc(c.n)}</span>`;   /* 2026-11-23：名前も数字と同じボタンの中に（列のどこを押しても開く） */
   const spend = cols.map(c => { const sb = c.inv ? (invB == null ? null : num0(invB)) : c.bud == null || c.k === "adv" ? null : num0(c.bud) - (isG(c) ? planSave(ym, c.k) : 0), ov = !c.inv && act && sb != null && num0(c.spent) > sb + 500;
-    return `<button class="mjc" data-act="catact" data-id="${c.inv ? "invest" : c.k}">${nm(c)}<b class="num${ov ? " neg" : ""}">${kY(c.spent)}</b><small>${sb == null || !act ? "" : `予算 ${kY(sb)}`}</small></button>`; }).join("");   /* 2026-11-23：予算の月は数字そのものが予算なので出さない */
+    return `<button class="mjc" data-act="catact" data-id="${c.inv ? "invest" : c.k}">${nm(c)}<b class="num${ov ? " neg" : ""}">${kY(c.spent)}</b><small>${sb == null ? "" : act ? `予算 ${kY(sb)}` : c.inv || inSum(ym, c.k) == null ? "" : `入力 ${kY(inSum(ym, c.k))}`}</small></button>`; }).join("");   /* 2026-11-23：予算の月は数字そのものが予算なので出さない */
   // 2026-11-23：貯蓄の「増減」。黄＝予算どおりの積立、緑＝収入が多い・支出が少ないことで増えた分、赤＝予定の積立に届かなかった・貯蓄から使った。
   // 積立の予定が先月より増えた列は、黄の下に「先月+○」。タップで分配（行き先の順番）の画面
   const pym = prevYmOf(ym), move = cols.map(c => { const m = Math.round(c.k === "living" ? c.move + emgMv : c.move), pl = isG(c) ? Math.round(planSave(ym, c.k)) : 0, plp = isG(c) && planOf(pym).alloc ? Math.round(planSave(pym, c.k)) : 0, up = pl - plp;
@@ -4257,13 +4257,15 @@ function askAct(ym, yes, no){ if (document.querySelector(".actask")) return; con
   d.innerHTML = `<div class="actbox" role="dialog" aria-modal="true"><p>実績入力しますか？<br><small>実績シートに切り替わります</small></p><div class="sheet-actions"><button type="button" class="btn ghost" data-x="no">いいえ</button><button type="button" class="btn" data-x="yes">はい</button></div></div>`;
   document.body.appendChild(d); d.addEventListener("click", e => { const x = e.target.closest("[data-x]")?.dataset.x; if (!x) return; d.remove(); if (x === "yes"){ db.doc("monthin/" + ym).update({mode: "act", updatedAt: new Date().toISOString()}).then(() => toast(`${ymLabel(ym)}を実績にしました`)).catch(() => toast("切り替えられませんでした")); yes(); } else no(); }); }
 document.addEventListener("input", e => { const t = e.target; if (!t.classList?.contains("cin")) return; const f = t.closest("form"), ym = f?.dataset.ym; if (!ym || isAct(ym) || f.dataset.ok === "1") return;
-  if (num0(numOrNull(t.value)) === num0(numOrNull(t.dataset.b))) return;
+  return;   /* 2026-12-06：予算の月に入れても、もう聞かない（実績には変えない） */
   askAct(ym, () => { f.dataset.ok = "1"; setTimeout(() => t.focus(), 50); }, () => { t.value = t.dataset.b ? num0(t.dataset.b).toLocaleString("ja-JP") : ""; calcCatAct(); calcIncAct(); t.blur(); }); });
 /* カテゴリの予算と支出：予算は見るだけ（タップで全部の予算の一覧）。支出のはじめの値は予算の額。g＝枠（invest は証券） */
 /* 2026-11-23：枠の分け方の考え方（支出の枠をタップした画面の上に1文） */
 const GDESC = {living: "毎月だいたい同じ額で、その月に使い切るお金。", irregular: "生活に必要だけど、いつ・いくら使うかは決まっていないお金。", event: "いつ・いくら使うかを決めているお金か、生活に必ずは要らないお金。"};
+/* 2026-12-06：予算の月でも、入れた額（使った額）を出す。入れただけでは実績シートに変えない（計算は予算のまま）。実績にするのは、支出の画面の「実績シートに切り替える」から */
+const inSum = (ym, g) => { const u = usedOf(ym) || {}, h = v => v !== undefined && v !== null && v !== ""; const ns = zanCatsOf(g, ym).filter(n => h(u[n])); return ns.length ? ns.reduce((t, n) => t + num0(u[n]), 0) : null; };
 function catActSheet(g){
-  const ym = curYm(), used = isAct(ym) ? (usedOf(ym) || {}) : {}, cs = zanCatsOf(g), yen0 = v => v == null || v === "" ? "" : num0(v).toLocaleString("ja-JP"), has = v => v !== undefined && v !== null && v !== "";
+  const ym = curYm(), used = usedOf(ym) || {}, cs = zanCatsOf(g), yen0 = v => v == null || v === "" ? "" : num0(v).toLocaleString("ja-JP"), has = v => v !== undefined && v !== null && v !== "";
   /* 2026-11-23：右に「貯蓄増減」（予算−支出）。積み立てる目標（例：子ども）は、支出のはじめの値をその月に使う予定の額（ふだんは0）にし、積立の分を黄、それより多く残った分を緑で出す */
   const cutN = cs.filter(n => num0(cutOf(ym)[n]) > 0).map(n => `${esc(n)} ${num0(zanBud(ym, n)).toLocaleString("ja-JP")}→${num0(budEff(ym, n)).toLocaleString("ja-JP")}`);
   const rows = cs.map(n => { const b = budEff(ym, n), sd = isSaveGoal(n) ? num0(spendDef(ym, n)) : null, pl = sd == null || b == null ? 0 : Math.max(0, num0(b) - sd), dv = sd == null ? b : sd; return `<div class="bar act3 act4" data-p="${pl}"><button type="button" class="n cnb" data-act="catchart" data-g="${g}" data-n="${esc(n)}" aria-label="${esc(n)}の月別のグラフ">${esc(n)}</button><button type="button" class="bbud num${num0(cutOf(ym)[n]) > 0 ? " cutb" : ""}" data-act="budall" data-n="${esc(n)}" aria-label="${esc(n)}の予算（一覧を開く）">${b == null ? "－" : num0(b).toLocaleString("ja-JP")}</button><input class="yenin3 cin num" data-n="${esc(n)}" data-b="${b ?? ""}" data-d="${dv ?? ""}" inputmode="numeric" value="${yen0(has(used[n]) ? used[n] : dv)}" placeholder="0" aria-label="${esc(n)}の支出"><span class="cdv num"></span></div>`; }).join("");
@@ -4274,6 +4276,7 @@ function catActSheet(g){
     ${cutN.length ? `<p class="note cutnote">収入が予算より少ない月なので、こづかいの予算を減らしています：${cutN.join("、")}</p>` : ""}
     ${g === "irregular" ? `<button type="button" class="btn ghost" data-act="catend" data-g="${g}">カテゴリーを終わりにする（払い終わり など）</button>` : ""}
     <p class="note">貯蓄増減＝予算−支出。<span class="cy">黄</span>＝予定の積立、<span class="cg">緑</span>＝予算より少なく使って増えた分、<span class="cr">赤</span>＝予算より多く使った分。名前をタップで月別グラフ、予算をタップで予算の一覧。</p>
+    ${isAct(ym) ? "" : `<p class="note">予算の月です。入れた額は「入力」として残りますが、トップの計算は予算のままです。月が終わって額がそろったら、実績シートに切り替えてください。</p><button type="button" class="btn ghost" data-act="toact">実績シートに切り替える</button>`}
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">保存</button></div>
   </form>`); calcCatAct(); }
 function calcCatAct(){ const f = document.querySelector('form[data-form="catact"]'); if (!f) return; let t = 0, b = 0;
@@ -5080,6 +5083,7 @@ document.addEventListener("click", e => {
       const P = S.plan || {}, Z = S.zancats || {}, en = {...zEnded()}; delete en[n]; const at = new Date().toISOString();
       save(async () => { await db.doc("settings/plan").set({...P, budChg: (P.budChg || []).filter(c => !(c && c.name === n && c.endMark)), updatedAt: at}); await db.doc("settings/zancats").set({...Z, ended: en, updatedAt: at}); }, `「${n}」を元に戻しました`).then(ok => ok && setTimeout(() => catEndSheet(b.dataset.g), 250)); break; }
     case "incact": incActSheet(); break;
+    case "toact": askAct(curYm(), () => closeSheet(), () => {}); break;
     case "allocrule": allocRuleSheet(); break;
     case "rulemv": { const l = b.dataset.l, i = Number(b.dataset.i), d = Number(b.dataset.d), L = l === "plus" ? rulePlus() : ruleMinus(), k = i + d; if (k < 0 || k >= L.length) break; [L[i], L[k]] = [L[k], L[i]];
       save(() => db.doc("settings/plan").set({...(S.plan || {}), [l === "plus" ? "rulePlus" : "ruleMinus"]: L, updatedAt: new Date().toISOString()}), "順番を変えました").then(ok => ok && setTimeout(allocRuleSheet, 250)); break; }
@@ -5405,8 +5409,8 @@ async function submitBody(e, f){
       if (MCP && shId()) shCall("append_values", {range: "立替の返還!A1", values: [[String(id), x?.d || "", x?.c || "", x?.v || 0, d, n, diff, "アプリで返還済み"]]}).catch(e => toast(shErr(e)));
       closeSheet(); if (UI.tab === "top") grpModal("adv"); return; }
   } else if (kind === "catact"){
-    const ym = f.dataset.ym, used = {...(usedOf(ym) || {})};
-    f.querySelectorAll("input[data-n]").forEach(i => { const n = numOrNull(i.value); if (n == null) delete used[i.dataset.n]; else used[i.dataset.n] = n; });
+    const ym = f.dataset.ym, used = {...(usedOf(ym) || {})}, budM = !isAct(ym);
+    f.querySelectorAll("input[data-n]").forEach(i => { const n = numOrNull(i.value); if (budM && !(i.dataset.n in used) && num0(n) === num0(numOrNull(i.dataset.d))) return;   /* 予算の月は、はじめの値のままの欄は残さない */ if (n == null) delete used[i.dataset.n]; else used[i.dataset.n] = n; });
     ok = await save(() => db.doc("monthin/" + ym).update({used: Object.keys(used).length ? used : null, updatedAt: new Date().toISOString()}), `${GN[f.dataset.g]}の支出を保存しました`);
   } else if (kind === "incact"){   // 2026-11-16：前の月に入った収入と、今月入った収入（それぞれ入った月に記録）
     const ys = [...new Set([...f.querySelectorAll("input[data-y]")].map(i => i.dataset.y))];

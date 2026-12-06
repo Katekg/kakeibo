@@ -2883,6 +2883,10 @@ const incOf = ym => { const p = planOf(ym), incA = recvInc(prevYmOf(ym)), hasA =
   return {inc: num0(hasA ? incA : ib), incDef: !hasA && ib != null, ret: hasA ? num0(zanOf(prevYmOf(ym))?.["収入👬建替返還分"]) : 0}; };
 const cutOf = ym => { if (ADJB[ym] || !planOf(ym).alloc) return {}; const ai = incOf(ym); if (ai.incDef || Math.round(ai.inc - ai.ret - num0(budTot(ym))) >= 0) return {}; return adjOf(ym).cutMid || {}; };
 /* 2026-12-06：副収入（メルペイなど）。入った月の、その人のこづかいの予算に足す（分配する収入には入れない） */
+/* 2026-12-06：👬建替はやめた（settings/zancats.ended の last の月まで）。立替は🧑🏻建替・👩🏼建替（こづかいの枠）で払い、返ってきた分は副収入に入れる */
+const advEnd = () => zEnded()["👬建替"]?.last || "9999";
+const advHideCol = ym => ym > advEnd() && !num0(monthAgg(ym).g.adv) && !num0(monthAgg(ym).ret) && Math.abs(num0(bucketBal(ym).adv)) < 500;
+const incpOf = (Y, zan) => INCP.filter(([k, n]) => k !== "adv" || !(Y > advEnd()) || (zan?.[n] != null && zan[n] !== ""));
 const SUBP = [["kazu", "収入🧑🏻副収入", "🧑🏻副収入"], ["miho", "収入👩🏼副収入", "👩🏼副収入"]];
 const subInc = (ym, k) => { const x = SUBP.find(q => q[0] === k); return x ? num0(zanOf(ym)?.[x[1]]) : 0; };
 const subTot = ym => SUBP.reduce((t, [k]) => t + subInc(ym, k), 0);
@@ -3157,7 +3161,7 @@ function zanView(){
       <div class="zbank zone">${inp("振分額", "振り分けたい金額", "zbrow", zan2)}</div>
       <div id="zsum">${zanSumHtml({zan: zan2, used})}</div>
     </section>
-    <section class="cgrp zgrp zincg" style="--zc:${GCOL.inc}" aria-label="収入">${INCP.map(iin).join("")}</section>
+    <section class="cgrp zgrp zincg" style="--zc:${GCOL.inc}" aria-label="収入">${incpOf(ym, zan).map(iin).join("")}</section>
     ${GRP5.map(g => { const cs = zanCatsOf(g); return cs.length ? `<section class="cgrp zgrp" style="--zc:${GCOL[g]}" aria-label="${GN[g]}">${cs.map(uin).join("")}</section>` : ""; }).join("")}
     ${Object.keys(zan).length || Object.keys(used).length ? `<p class="note zfoot"><span>予算・予定はタップで変えられます</span><button type="button" class="linkbtn" data-act="zanclear">この月を空にする</button></p>` : ""}
   </form>`].join("");
@@ -3883,7 +3887,7 @@ function topNav(ym){ const L = topYms(), i = L.indexOf(ym);
 const TOPROW = {1: 2, 2: 3, 3: 4, 4: 6, 5: 7, 6: 9, 7: 10, 8: 11};
 /* 2026-11-23（試作）：無印良品のようなシンプルなトップ。色は名前の横の小さな丸だけ。区切りは細い線1本。名前は1回だけ、数字が主役 */
 function topViewMuji(){ const L = ymList(); if (!L.length) return noTx();
-  const ym = curYm(), a = monthAgg(ym), all = colsOf(ym), cols = all.filter(c => c.k !== "emergency" && !c.inv), invC = all.find(c => c.inv), p = planOf(ym), act = isAct(ym), bal = bucketBal(ym), ib = incBudSum(ym), invB = p.alloc?.invest;   /* 2026-11-23：支出・貯蓄は5列（投資は合計の証券へ） */
+  const ym = curYm(), a = monthAgg(ym), all = colsOf(ym), cols = all.filter(c => c.k !== "emergency" && !c.inv && !(c.k === "adv" && advHideCol(ym))), invC = all.find(c => c.inv), p = planOf(ym), act = isAct(ym), bal = bucketBal(ym), ib = incBudSum(ym), invB = p.alloc?.invest;   /* 2026-11-23：支出・貯蓄は5列（投資は合計の証券へ） */
   const emgMv = num0(all.find(c => c.k === "emergency")?.move), savTot = Object.keys(BK).reduce((t, b) => t + num0(bal[b]), 0), mvTot = all.filter(c => !c.inv).reduce((t, c) => t + c.move, 0), keep = p.alloc?.living ? num0(p.alloc.living) * keepM(ym) : 0;
   const colC = c => c.inv ? GCOL.invest : GCOL[c.k], isG = c => c.k === "irregular" || c.k === "event";
   const svBal = c => c.inv ? c.bal : c.k === "living" ? num0(bal.common) + num0(bal.emergency) : num0(bal[c.k === "irregular" ? "irregular" : c.k === "event" ? "event" : c.k]);
@@ -3937,7 +3941,7 @@ function topView(){ if (UI.muji !== false) return topViewMuji();   /* 2026-11-23
     return `<section class="fg f5 f4 hd3">${bands}${box("sb-inc", "1 / 3", "収入")}${box("sb-sp", "5 / 7", "支出")}${box("sb-sv", "8 / 10", "貯蓄")}${rm2}</section>`; }); }
 function topView0(){
   const L = ymList(); if (!L.length) return noTx();
-  const ym = curYm(), a = monthAgg(ym), all = colsOf(ym), cols = all.filter(c => c.k !== "emergency"), sv = snapsArr().slice(-1)[0]?.values || {}, nowYm = TODAY.slice(0, 7), p = planOf(ym), act = isAct(ym);
+  const ym = curYm(), a = monthAgg(ym), all = colsOf(ym), cols = all.filter(c => c.k !== "emergency" && !(c.k === "adv" && advHideCol(ym))), sv = snapsArr().slice(-1)[0]?.values || {}, nowYm = TODAY.slice(0, 7), p = planOf(ym), act = isAct(ym);
   const bal = bucketBal(ym), mb = MB.reduce((t, b) => t + num0(bal[b]), 0), savTot = Object.keys(BK).reduce((t, b) => t + num0(bal[b]), 0), mvTot = all.filter(c => !c.inv).reduce((s, c) => s + c.move, 0);
   const dcMb = ["sv_common", "sv_irr", "sv_emg"].every(k => sv[k] != null) ? num0(sv.sv_common) + num0(sv.sv_irr) + num0(sv.sv_emg) : null, mbWarn = ym === nowYm && dcMb != null && Math.round(dcMb) !== Math.round(mb);
   const ib = incBudSum(ym), invB = p.alloc?.invest, keep = p.alloc?.living ? num0(p.alloc.living) * keepM(ym) : 0, adj = adjOf(ym);
@@ -4279,13 +4283,13 @@ function calcCatAct(){ const f = document.querySelector('form[data-form="catact"
 function incActSheet(){
   const ym = curYm(), py = prevYmOf(ym), yen0 = v => v == null || v === "" ? "" : num0(v).toLocaleString("ja-JP"), has = v => v !== undefined && v !== null && v !== "";
   const sec = (Y, title, note) => { const zan = zanOf(Y) || {}, old1 = !INCP.some(([, x]) => has(zan[x])) && has(zan["収入"]);
-    return `<section class="bag" style="--zc:${GCOL.inc}"><div class="bah"><span>${title}</span><span>合計 <b class="num" data-it="${Y}"></b></span></div><div class="bar act3 hd"><span class="n"></span><span class="hb">予算</span><span class="hb">入った額</span></div>${INCP.map(([k, n, l]) => { const b = incBudOf(Y === ym ? nextYm(ym) : ym, k), v = has(zan[n])   /* 2026-12-04：今月に入った収入は来月に分配するので、来月の予算と比べる */ ? zan[n] : old1 && k === "kazu" ? zan["収入"] : null;
+    return `<section class="bag" style="--zc:${GCOL.inc}"><div class="bah"><span>${title}</span><span>合計 <b class="num" data-it="${Y}"></b></span></div><div class="bar act3 hd"><span class="n"></span><span class="hb">予算</span><span class="hb">入った額</span></div>${incpOf(Y, zan).map(([k, n, l]) => { const b = incBudOf(Y === ym ? nextYm(ym) : ym, k), v = has(zan[n])   /* 2026-12-04：今月に入った収入は来月に分配するので、来月の予算と比べる */ ? zan[n] : old1 && k === "kazu" ? zan["収入"] : null;
       return `<div class="bar act3"><span class="n">${l}</span><button type="button" class="bbud num" data-act="budall" data-n="__inc" aria-label="収入の予算（一覧を開く）">${b == null ? "－" : num0(b).toLocaleString("ja-JP")}</button><input class="yenin3 num" data-y="${Y}" data-n="${n}" inputmode="numeric" value="${yen0(v)}" placeholder="0" aria-label="${l}"></div>`; }).join("")}<p class="note" style="margin:4px 8px">${note}</p></section>`; };
   openSheet(`<h3>収入（${ymLabel(ym)}に分配する分）</h3>
   <form data-form="incact" data-ym="${ym}" style="display:grid;gap:10px">
     ${sec(py, `${Number(py.slice(5))}月に入った収入`, `この額を${Number(ym.slice(5))}月に分配します。入れていないときは予算の額で計算します。`)}
     ${ym === TODAY.slice(0, 7) ? sec(ym, `${Number(ym.slice(5))}月に入った収入`, `20日ごろの給料が入ったら入れます。${Number(nextYm(ym).slice(5))}月に分配します。`) : ""}
-    <section class="bag" style="--zc:${GCOL.inc}"><div class="bah"><span>${Number(ym.slice(5))}月の副収入</span></div>${SUBP.map(([k, n, l]) => `<div class="bar act3"><span class="n">${l}</span><span></span><input class="yenin3 num" data-y="${ym}" data-sub="1" data-n="${n}" inputmode="numeric" value="${yen0((zanOf(ym) || {})[n])}" placeholder="0" aria-label="${l}"></div>`).join("")}<p class="note" style="margin:4px 8px">メルペイなどで入ったお金です。分配する収入には入れず、入った月のその人のこづかいの予算に足します。</p></section>
+    <section class="bag" style="--zc:${GCOL.inc}"><div class="bah"><span>${Number(ym.slice(5))}月の副収入</span></div>${SUBP.map(([k, n, l]) => `<div class="bar act3"><span class="n">${l}</span><span></span><input class="yenin3 num" data-y="${ym}" data-sub="1" data-n="${n}" inputmode="numeric" value="${yen0((zanOf(ym) || {})[n])}" placeholder="0" aria-label="${l}"></div>`).join("")}<p class="note" style="margin:4px 8px">メルペイの売上や、立て替えたお金が返ってきた分です。分配する収入には入れず、入った月のその人のこづかいの予算に足します。</p></section>
     <p class="note">収入の予算は、支出の予算の合計（投資を含む）を半分ずつにした額です（建替返還分は予算なし）。予算をタップすると支出の予算の一覧が出ます。</p>
     <div class="sheet-actions"><button type="button" class="btn ghost" data-act="close">やめる</button><button class="btn" type="submit">保存</button></div>
   </form>`); calcIncAct(); }

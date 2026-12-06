@@ -1490,7 +1490,7 @@ html.lifewide .wrap { padding-bottom: calc(78px + max(6px, env(safe-area-inset-b
   </nav>
   <main id="view" style="display:grid;grid-template-columns:minmax(0,1fr);gap:16px"><div class="empty">データを読み込んでいます…</div></main>
 </div>
-<div class="sheet-wrap" id="sheetWrap" hidden lang="ja"><div class="sheet-bg" data-act="close"></div><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
+<div class="sheet-wrap" id="sheetWrap" hidden lang="ja"><div class="sheet-bg" data-act="bgclose"></div><div class="sheet" role="dialog" aria-modal="true" id="sheet"></div></div>
 <div class="toast" id="toast" hidden role="status" aria-live="polite"></div>
 <div class="tip" id="tip" hidden></div>
 
@@ -2456,14 +2456,20 @@ function autoMoveSheet(ym){
 /* ---------- bottom sheet ---------- */
 const getSY = () => (document.scrollingElement?.scrollTop || 0) || document.body.scrollTop || window.scrollY || 0;
 const setSY = v => { try { if (document.scrollingElement) document.scrollingElement.scrollTop = v; document.body.scrollTop = v; window.scrollTo(0, v); } catch (e) {} };
-function openSheet(html, opt = {}){ if ($("sheetWrap").hidden){ UI.sheetSY = getSY(); document.documentElement.style.setProperty("--lockY", `${-UI.sheetSY}px`); } $("sheet").innerHTML = `<div class="sheet-grip"></div>` + html; $("sheetWrap").hidden = false; $("sheetWrap").classList.toggle("top", !!opt.top); document.documentElement.classList.add("lock"); requestAnimationFrame(() => { const sh = $("sheet"); sh.style.overflowY = sh.scrollHeight > sh.clientHeight + 1 ? "auto" : "hidden"; }); requestAnimationFrame(() => applySquircles($("sheet"))); const f = $("sheet").querySelector("input"); if (f && !matchMedia("(pointer: coarse)").matches) f.focus(); }
+function openSheet(html, opt = {}){ if ($("sheetWrap").hidden){ UI.sheetSY = getSY(); document.documentElement.style.setProperty("--lockY", `${-UI.sheetSY}px`); } $("sheet").innerHTML = `<div class="sheet-grip"></div>` + html; $("sheetWrap").hidden = false; $("sheetWrap").classList.toggle("top", !!opt.top); document.documentElement.classList.add("lock"); requestAnimationFrame(() => { const sh = $("sheet"); sh.style.overflowY = sh.scrollHeight > sh.clientHeight + 1 ? "auto" : "hidden"; }); requestAnimationFrame(() => applySquircles($("sheet"))); const f = $("sheet").querySelector("input"); if (f && !matchMedia("(pointer: coarse)").matches) f.focus(); UI.sheetSnap0 = sheetSnap(); requestAnimationFrame(() => { UI.sheetSnap0 = sheetSnap(); }); }
+/* 2026-12-06：入力欄のある画面も、背景を押す・下に引っぱる・Escで閉じる。開いたときの値を控えておき、変えていたら「入力中の内容を捨てて閉じますか？」と確かめる（共通ルール） */
+const sheetSnap = () => [...$("sheet").querySelectorAll("input,textarea,select")].map(e => e.type === "checkbox" || e.type === "radio" ? (e.checked ? "1" : "0") : e.value).join("\u0001");
+const sheetDirty = () => !$("sheetWrap").hidden && UI.sheetSnap0 != null && sheetSnap() !== UI.sheetSnap0;
+function softClose(){ if (!sheetDirty()) return closeSheet(); if (document.querySelector(".actask")) return; const d = document.createElement("div"); d.className = "actask";
+  d.innerHTML = `<div class="actbox" role="dialog" aria-modal="true"><p>入力中の内容を捨てて閉じますか？</p><div class="sheet-actions"><button type="button" class="btn ghost" data-x="no">入力に戻る</button><button type="button" class="btn" data-x="yes">捨てて閉じる</button></div></div>`;
+  document.body.appendChild(d); d.addEventListener("click", e => { const x = e.target.closest("[data-x]")?.dataset.x; if (!x) return; d.remove(); if (x === "yes") closeSheet(); }); }
 /* 2026-11-23：下から出る画面は、上のバー（またはいちばん上の辺り）を下に引っぱると閉じる */
 (() => { let y0 = 0, dy = 0, on = false, sh = null;
   document.addEventListener("touchstart", e => { on = false; const w = $("sheetWrap"); if (!w || w.hidden || w.classList.contains("top") || e.touches.length !== 1) return; sh = $("sheet"); const t = e.touches[0], r = sh.getBoundingClientRect();
     if (!(e.target.closest?.(".sheet-grip") || (t.clientY - r.top < 30 && sh.scrollTop <= 0 && !e.target.closest?.("input,select,textarea,button,a")))) return; on = true; y0 = t.clientY; dy = 0; sh.style.transition = "none"; }, {passive: true});
   document.addEventListener("touchmove", e => { if (!on) return; dy = Math.max(0, e.touches[0].clientY - y0); sh.style.transform = `translateY(${dy}px)`; if (e.cancelable) e.preventDefault(); }, {passive: false});
   const end = () => { if (!on) return; on = false; const s = sh;
-    if (dy > 70){ s.style.transition = "transform .18s ease-in"; s.style.transform = "translateY(110%)"; setTimeout(() => { s.style.transition = ""; s.style.transform = ""; closeSheet(); }, 180); }
+    if (dy > 70){ s.style.transition = "transform .18s ease-in"; s.style.transform = "translateY(110%)"; setTimeout(() => { s.style.transition = ""; s.style.transform = ""; softClose(); }, 180); }
     else { s.style.transition = "transform .18s ease-out"; s.style.transform = ""; setTimeout(() => { s.style.transition = ""; }, 200); } };
   document.addEventListener("touchend", end, {passive: true}); document.addEventListener("touchcancel", end, {passive: true}); })();
 function fitSheet(){ const sh = $("sheet"); if (sh) sh.style.overflowY = sh.scrollHeight > sh.clientHeight + 1 ? "auto" : "hidden"; }
@@ -4874,6 +4880,7 @@ document.addEventListener("click", e => {
   const id = b.dataset.id;
   switch (b.dataset.act){
     case "close": closeSheet(); break;
+    case "bgclose": softClose(); break;
     case "tab": UI.tab = b.dataset.k; UI.nav = []; render(); toTop(); break;
     case "cym": if (b.dataset.ym){ UI.cym = b.dataset.ym; render(); refreshModal(); } break;
     case "cfmode": UI.cfMode = b.dataset.k; render(); break;
@@ -5265,7 +5272,7 @@ document.addEventListener("change", e => { if (e.target.id === "tt"){ const c = 
 document.addEventListener("change", e => { if (["eto", "ed"].includes(e.target.id)) trCand(); if (e.target.name === "rret"){ const f = e.target.closest("form"); $("ra").value = Math.min(Number(e.target.dataset.rest), Number(f.dataset.amt)); advDiffShow(); } });
 document.addEventListener("input", e => { if (e.target.id === "ea") trCand(); });
 document.addEventListener("change", e => { if (e.target.id === "eacc"){ const b = document.querySelector(".pendb"); if (b) b.hidden = !CARDBANK.includes(e.target.value); } });   // 状態は表示だけ
-document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheetWrap").hidden) closeSheet(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("sheetWrap").hidden) softClose(); });
 document.addEventListener("input", e => { const f = e.target.closest('form[data-form="sim"]'); if (f) updateSim(f.dataset.id); if (e.target.dataset?.calc === "inc") calcInc(); if (e.target.dataset?.calc === "txq"){ UI.q = e.target.value; clearTimeout(UI.qT); UI.qT = setTimeout(() => { const pos = e.target.selectionStart; render(); const el = $("txq"); if (el){ el.focus(); try { el.setSelectionRange(pos, pos); } catch (_) {} } }, 250); } if (e.target.classList?.contains("yenin")){ const t = e.target, d = t.value.replace(/[^\d]/g, ""); t.value = d ? Number(d).toLocaleString("ja-JP") : ""; } if (e.target.dataset?.calc === "cmp") calcCompare(); if (e.target.dataset?.calc === "al3") calcAl3(); if (e.target.dataset?.calc === "adv") advDiffShow(); if (e.target.dataset?.calc === "tot" && $("btot")) $("btot").textContent = totTxt($("bq").value, $("bk").value); if (e.target.dataset?.calc === "sp") calcSpend(); if (e.target.dataset?.calc === "mv") calcMove(); if (e.target.dataset?.calc === "al") calcAlloc(); if (e.target.dataset?.calc === "sv"){ const f = e.target.closest("form"), n = kIn(e.target.value); if (f && n != null) $("sv2d").textContent = `今の残額 ${kY(Number(f.dataset.cur))}万円 → ${kY(n)}万円（${kS(n - Number(f.dataset.cur))}）`; } });
 /* 振替でまとめた相手の記録は消さない削除（削除履歴から30日戻せる） */
 const trMergeDel = (pick, into) => { const y = pick && txAll().find(t => t.id === pick); return async () => { if (!y) return; const now = new Date().toISOString(), d = {del: true, deletedAt: now, mergedTo: into, synced: false};
